@@ -58,15 +58,26 @@
           '';
         }
       );
-      checks = forAllSystems (system: {
-        pre-commit-check = git-hooks.lib.${system}.run {
-          src = ./.;
-          hooks = {
-            nixfmt.enable = true;
-            deadnix.enable = true;
-            statix.enable = true;
+      checks = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          pre-commit-check = git-hooks.lib.${system}.run {
+            src = ./.;
+            hooks = {
+              nixfmt.enable = true;
+              deadnix.enable = true;
+              statix.enable = true;
+              gleam = {
+                enable = true;
+                entry = "${nixpkgs.lib.getExe pkgs.gleam} format";
+                files = "\\.gleam$";
+              };
+            };
           };
-        };
-      });
+        }
+      );
     };
 }
