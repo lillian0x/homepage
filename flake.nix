@@ -38,6 +38,7 @@
             inherit shellHook;
             buildInputs = enabledPackages;
             packages = with pkgs; [
+              bun
               gleam
               beamPackages.erlang
               beamPackages.rebar3
