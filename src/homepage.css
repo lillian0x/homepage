@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme {
+  /* --font-serif: "Asebi Mincho", serif */
+}
+
+@layer base {
+  body {
+    font-family: var(--font-serif);
+  }
+}
