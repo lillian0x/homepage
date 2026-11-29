@@ -22,3 +22,4 @@ lustre_dev_tools = ">= 2.4.0 and < 3.0.0"
 
 [tools.lustre.bin]
 bun = "system"
+tailwindcss = "system"

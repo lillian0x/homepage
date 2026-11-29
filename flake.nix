@@ -40,6 +40,7 @@
             packages = with pkgs; [
               bun
               gleam
+              tailwindcss_4
               beamPackages.erlang
               beamPackages.rebar3
             ];
