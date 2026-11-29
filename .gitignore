@@ -5,3 +5,7 @@ erl_crash.dump
 
 .direnv
 .pre-commit-config.yaml
+
+#Added automatically by Lustre Dev Tools
+/.lustre
+/dist
