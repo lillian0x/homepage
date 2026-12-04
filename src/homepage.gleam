@@ -1,5 +1,6 @@
 import gleam/int
 import gleam/list
+import gleam/string
 import gleam/uri.{type Uri}
 import lustre
 import lustre/attribute.{class}
@@ -14,12 +15,20 @@ fn run_transition(callback: fn() -> Nil) -> Nil
 type Route {
   Home
   About
+  Categories
+  CategoryDetail(slug: String)
   ArticleDetail(id: Int)
   NotFound
 }
 
 type Article {
-  Article(id: Int, title: String, published_at: String, body: String)
+  Article(
+    id: Int,
+    title: String,
+    category: String,
+    published_at: String,
+    body: String,
+  )
 }
 
 type Model {
@@ -33,8 +42,8 @@ fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
   }
 
   let articles = [
-    Article(1, "最初の記事", "2025-12-09", "記事1の本文です。"),
-    Article(2, "2つ目の記事", "2026-11-08", "記事2の本文です。"),
+    Article(1, "最初の記事", "test", "2025-12-09", "記事1の本文です。"),
+    Article(2, "2つ目の記事", "test", "2026-11-08", "記事2の本文です。"),
   ]
 
   #(
@@ -47,6 +56,8 @@ fn parse_route(uri: Uri) -> Route {
   case uri.path_segments(uri.path) {
     [] -> Home
     ["about"] -> About
+    ["categories"] -> Categories
+    ["categories", slug] -> CategoryDetail(slug)
     ["articles", id_str] ->
       case int.parse(id_str) {
         Ok(id) -> ArticleDetail(id)
@@ -78,45 +89,88 @@ fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
 }
 
 fn view(model: Model) -> Element(Msg) {
-  html.div([class("px-4")], [
-    header(),
-    case model.route {
-      Home -> home(model.articles)
-      About -> about()
-      ArticleDetail(id) -> article(model.articles, id)
-      NotFound -> not_found()
-    },
-    footer(),
-  ])
+  html.div(
+    [
+      class(
+        "min-h-screen bg-white text-neutral-900 max-w-4xl mx-auto px-6 py-10 md:px-16 md:py-16",
+      ),
+    ],
+    [
+      header(),
+      case model.route {
+        Home -> home(model.articles)
+        About -> about()
+        Categories -> categories_page(model.articles)
+        CategoryDetail(slug) -> category_detail_page(slug, model.articles)
+        ArticleDetail(id) -> article(model.articles, id)
+        NotFound -> not_found()
+      },
+      footer(),
+    ],
+  )
 }
 
 fn home(articles: List(Article)) -> Element(Msg) {
   html.main([class("px-4")], [
-    html.h1([class("text-2xl mb-2")], [text("記事一覧")]),
-    html.ul(
-      [],
-      list.map(articles, fn(a) {
-        html.li([class("py-2")], [
-          html.a([attribute.href("/articles/" <> int.to_string(a.id))], [
-            text(a.title),
-          ]),
-          html.time(
-            [
-              attribute.datetime(a.published_at),
-              class("ml-2 text-xs font-mono text-gray-500 shrink-0"),
-            ],
-            [text(a.published_at)],
-          ),
-        ])
-      }),
-    ),
+    hero(),
+    article_section("2026", articles),
   ])
 }
 
 fn about() -> Element(Msg) {
-  html.main([class("px-4")], [
-    html.h1([class("text-2xl mb-2")], [text("About Me")]),
-    html.p([], [text("自己紹介ページです。")]),
+  html.main([], [
+    html.header([class("mb-16 max-w-md")], [
+      html.h1(
+        [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
+        [text("About")],
+      ),
+      html.p([class("text-sm md:text-base leading-relaxed text-neutral-600")], [
+        text("このサイトと私についての簡単な紹介です。"),
+      ]),
+    ]),
+    html.div([class("space-y-16")], [
+      two_column_section(
+        "Profile",
+        html.div(
+          [
+            class(
+              "space-y-4 text-sm md:text-base leading-relaxed text-neutral-700",
+            ),
+          ],
+          [
+            html.p([], [
+              text("プログラミング、デザイン、ジェネラティブアートなど、日々の試行錯誤やメモを書き残しています。"),
+            ]),
+            html.p([], [
+              text("静かで読みやすい個人サイトを目指して、Gleam と Lustre と Tailwind CSS で作っています。"),
+            ]),
+          ],
+        ),
+      ),
+      two_column_section(
+        "Links",
+        html.ul([class("divide-y divide-neutral-200")], [
+          link_item("GitHub", "https://github.com/lillian0x"),
+          link_item("Codeberg", "https://codeberg.org/lillian0x"),
+          link_item("Nostr", "https://nostx.io/lillian@amau.cc"),
+        ]),
+      ),
+    ]),
+  ])
+}
+
+fn link_item(label: String, url: String) -> Element(msg) {
+  html.li([class("py-4 flex items-baseline justify-between gap-4")], [
+    html.a(
+      [
+        attribute.href(url),
+        attribute.target("_blank"),
+        attribute.rel("noopener noreferrer"),
+        class("text-sm md:text-base font-medium hover:underline"),
+      ],
+      [text(label)],
+    ),
+    html.span([class("text-xs text-neutral-500")], [text(url)]),
   ])
 }
 
@@ -155,26 +209,234 @@ fn not_found() -> Element(msg) {
   ])
 }
 
-fn header() -> Element(msg) {
-  html.header([class("mb-2 py-2 border-b border-gray-400")], [
-    html.nav([attribute.aria_label("main navigation")], [
-      html.ul([class("flex items-center divide-x divide-gray-400 text-sm")], [
-        html.li([class("px-3")], [
+fn categories_page(articles: List(Article)) -> Element(msg) {
+  let categories =
+    articles
+    |> list.map(fn(a) { a.category })
+    |> list.unique()
+
+  html.main([], [
+    // 見出しエリア（category_detail_page と同じ余白・サイズ感に統一）
+    html.header([class("mb-16 max-w-md")], [
+      html.h1(
+        [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
+        [text("Categories")],
+      ),
+      html.p([class("text-sm md:text-base leading-relaxed text-neutral-600")], [
+        text("トピックごとの記事一覧です。"),
+      ]),
+    ]),
+    // 共通の2カラムコンポーネントを呼び出し
+    two_column_section(
+      "All Topics",
+      html.ul(
+        [class("divide-y divide-neutral-200")],
+        list.map(categories, fn(cat) {
+          let count = list.count(articles, fn(a) { a.category == cat })
+          let slug = string.lowercase(cat)
+
+          html.li([class("py-4 flex items-baseline justify-between gap-4")], [
+            html.a(
+              [
+                attribute.href("/categories/" <> slug),
+                class("text-sm md:text-base font-medium hover:underline"),
+              ],
+              [text(cat)],
+            ),
+            html.span([class("text-xs text-neutral-500 shrink-0")], [
+              text(int.to_string(count) <> " articles"),
+            ]),
+          ])
+        }),
+      ),
+    ),
+  ])
+}
+
+fn category_detail_page(
+  category_slug: String,
+  articles: List(Article),
+) -> Element(msg) {
+  let filtered =
+    list.filter(articles, fn(a) {
+      string.lowercase(a.category) == string.lowercase(category_slug)
+    })
+
+  let display_name = case filtered {
+    [first, ..] -> first.category
+    [] -> category_slug
+  }
+
+  html.main([], [
+    // 見出しエリア（余計な div を削減）
+    html.header([class("mb-16 max-w-md")], [
+      html.a(
+        [
+          attribute.href("/categories"),
+          class(
+            "inline-block mb-6 text-xs text-neutral-500 hover:text-neutral-900",
+          ),
+        ],
+        [text("← All categories")],
+      ),
+      html.h1(
+        [class("text-2xl md:text-3xl font-semibold tracking-tight mb-2")],
+        [text(display_name)],
+      ),
+      html.p([class("text-sm text-neutral-500")], [
+        text(int.to_string(list.length(filtered)) <> " articles"),
+      ]),
+    ]),
+    // コンテンツエリア（0件分岐 ＋ 共通コンポーネント呼び出し）
+    case filtered {
+      [] ->
+        html.p(
+          [class("border-t border-neutral-200 pt-8 text-sm text-neutral-500")],
+          [text("このカテゴリの記事はまだありません。")],
+        )
+      _ -> two_column_section("Articles", article_list(filtered))
+    },
+  ])
+}
+
+// カテゴリ詳細用のシンプルな記事リスト（矢印・装飾spanなし）
+fn article_list(articles: List(Article)) -> Element(msg) {
+  html.ul(
+    [class("divide-y divide-neutral-200")],
+    list.map(articles, fn(a) {
+      html.li([class("py-4 flex items-baseline justify-between gap-4")], [
+        html.a(
+          [
+            attribute.href("/articles/" <> int.to_string(a.id)),
+            class("text-sm md:text-base font-medium hover:underline"),
+          ],
+          [text(a.title)],
+        ),
+        html.time(
+          [
+            attribute.datetime(a.published_at),
+            class("text-xs text-neutral-500 shrink-0"),
+          ],
+          [text(a.published_at)],
+        ),
+      ])
+    }),
+  )
+}
+
+fn article_section(year: String, articles: List(Article)) -> Element(msg) {
+  two_column_section(
+    year,
+    html.ul(
+      [class("divide-y divide-neutral-200")],
+      list.map(articles, fn(a) {
+        let slug = string.lowercase(a.category)
+        html.li([class("py-4 flex items-baseline justify-between gap-4")], [
           html.a(
             [
-              attribute.href("/"),
-              class("text-blue-700 hover:underline"),
+              attribute.href("/articles/" <> int.to_string(a.id)),
+              class("text-sm md:text-base font-medium hover:underline"),
             ],
-            [text("Home")],
+            [text(a.title)],
           ),
-        ]),
-        html.li([class("px-3")], [
+          html.a(
+            [
+              attribute.href("/categories/" <> slug),
+              class("text-xs text-neutral-500 hover:text-neutral-900 shrink-0"),
+            ],
+            [text(a.category)],
+          ),
+        ])
+      }),
+    ),
+  )
+}
+
+fn two_column_section(heading: String, content: Element(msg)) -> Element(msg) {
+  html.section(
+    [class("border-t border-neutral-200 pt-8 md:grid md:grid-cols-3 gap-6")],
+    [
+      html.h2([class("text-sm font-medium text-neutral-900 mb-4 md:mb-0")], [
+        text(heading),
+      ]),
+      html.div([class("md:col-span-2")], [content]),
+    ],
+  )
+}
+
+fn hero() -> Element(msg) {
+  html.section([class("mb-20 md:mb-24 max-w-md")], [
+    html.h1(
+      [
+        class(
+          "text-2xl md:text-3xl font-semibold tracking-tight text-neutral-900 mb-4",
+        ),
+      ],
+      [text("My corner of the internet")],
+    ),
+    html.p([class("text-sm md:text-base leading-relaxed text-neutral-600")], [
+      text("Welcome to my journal. I write about my journey through "),
+      html.a(
+        [
+          attribute.href("/categories/programming"),
+          class(
+            "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
+          ),
+        ],
+        [text("programming")],
+      ),
+      text(", "),
+      html.a(
+        [
+          attribute.href("/categories/design"),
+          class(
+            "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
+          ),
+        ],
+        [text("design")],
+      ),
+      text(" & "),
+      html.a(
+        [
+          attribute.href("/categories/art"),
+          class(
+            "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
+          ),
+        ],
+        [text("generative art")],
+      ),
+      text("."),
+    ]),
+  ])
+}
+
+fn header() -> Element(msg) {
+  html.header([class("flex items-center justify-between mb-20 md:mb-28")], [
+    html.a([attribute.href("/"), class("text-xl font-bold tracking-tighter")], [
+      text("lillian"),
+    ]),
+    html.nav([attribute.aria_label("main navigation")], [
+      html.ul([class("flex items-center gap-6 text-sm text-neutral-600")], [
+        html.li([], [
           html.a(
             [
               attribute.href("/about"),
-              class("text-blue-700 hover:underline"),
+              class("hover:text-neutral-900 transition-colors"),
             ],
-            [text("About")],
+            [
+              text("About"),
+            ],
+          ),
+        ]),
+        html.li([], [
+          html.a(
+            [
+              attribute.href("/categories"),
+              class("hover:text-neutral-900 transition-colors"),
+            ],
+            [
+              text("Categories"),
+            ],
           ),
         ]),
       ]),
@@ -183,74 +445,68 @@ fn header() -> Element(msg) {
 }
 
 fn footer() -> Element(msg) {
-  html.footer([class("border-t border-gray-400 mt-2")], [
-    html.div([class("px-2 text-center")], [
-      html.p([], [
-        html.small([], [
+  html.footer(
+    [
+      class(
+        "mt-24 md:mt-32 pt-8 border-t border-neutral-200 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6 text-xs text-neutral-500 leading-relaxed",
+      ),
+    ],
+    [
+      // 左側：ライセンス表記 ＋ コピーライト
+      html.div([class("space-y-1 max-w-md")], [
+        html.p([], [
           text("Code is licensed under "),
-          html.a(
-            [
-              attribute.href("https://opensource.org/licenses/MIT"),
-              attribute.target("_blank"),
-              attribute.rel("noopener"),
-              class("text-blue-500 hover:underline"),
-            ],
-            [text("MIT")],
+          external_link("https://opensource.org/licenses/MIT", "MIT"),
+          text(". Words and images are licensed under "),
+          external_link(
+            "https://creativecommons.org/licenses/by-sa/4.0/",
+            "CC BY-SA 4.0",
           ),
-          text(". "),
-          text("Words and images are licensed under "),
-          html.a(
-            [
-              attribute.href("https://creativecommons.org/licenses/by-sa/4.0/"),
-              attribute.target("_blank"),
-              attribute.rel("noopener"),
-              class("text-blue-500 hover:underline"),
-            ],
-            [text("CC BY-SA 4.0")],
-          ),
-          text(". "),
           text(
-            "Quoted images remain the copyright of their respecitive authors.",
+            ". Quoted images remain the copyright of their respective authors.",
           ),
         ]),
+        html.p([], [text("\u{00A9} 2026 lillian")]),
       ]),
-      html.p([], [
-        html.small([], [text("\u{00A9} 2026 lillian")]),
+      // 右側：RSS ＋ 外部アカウントリンク
+      html.nav([attribute.aria_label("footer navigation")], [
+        html.ul([class("flex items-center gap-5 shrink-0")], [
+          html.li([], [
+            html.a(
+              [
+                attribute.href("/feed.xml"),
+                class("hover:text-neutral-900"),
+              ],
+              [text("RSS")],
+            ),
+          ]),
+          html.li([], [
+            external_link("https://github.com/lillian0x", "GitHub"),
+          ]),
+          html.li([], [
+            external_link("https://codeberg.org/lillian0x", "Codeberg"),
+          ]),
+          html.li([], [
+            external_link("https://nostx.io/lillian@amau.cc", "Nostr"),
+          ]),
+        ]),
       ]),
-    ]),
-    html.ul([class("flex justify-center item-center gap-4")], [
-      html.li([], [
-        html.a(
-          [
-            attribute.href("https://github.com/lillian0x"),
-            attribute.target("_blank"),
-            class("hover:underline"),
-          ],
-          [text("GitHub")],
-        ),
-      ]),
-      html.li([], [
-        html.a(
-          [
-            attribute.href("https://Codeberg.org/lillian0x"),
-            attribute.target("_blank"),
-            class("hover:underline"),
-          ],
-          [text("Codeberg")],
-        ),
-      ]),
-      html.li([], [
-        html.a(
-          [
-            attribute.href("https://nostx.io/lillian@amau.cc"),
-            attribute.target("_blank"),
-            class("hover:underline"),
-          ],
-          [text("Nostr")],
-        ),
-      ]),
-    ]),
-  ])
+    ],
+  )
+}
+
+fn external_link(url: String, label: String) -> Element(msg) {
+  html.a(
+    [
+      attribute.href(url),
+      attribute.target("_blank"),
+      attribute.rel("noopener noreferrer"),
+      class(
+        "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+      ),
+    ],
+    [text(label)],
+  )
 }
 
 pub fn main() -> Nil {
