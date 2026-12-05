@@ -98,7 +98,7 @@ fn view(model: Model) -> Element(Msg) {
       ),
     ],
     [
-      header(),
+      header(model.route),
       html.main([class("flex-1")], [
         case model.route {
           Home -> home(model.articles)
@@ -536,38 +536,44 @@ fn hero() -> Element(msg) {
   ])
 }
 
-fn header() -> Element(msg) {
+fn header(current_route: Route) -> Element(msg) {
   html.header([class("flex items-center justify-between mb-20 md:mb-28")], [
-    html.a([attribute.href("/"), class("text-xl font-bold tracking-tighter")], [
-      text("lillian"),
-    ]),
-    html.nav([attribute.aria_label("main navigation")], [
+    html.a(
+      [
+        attribute.href("/"),
+        ..case current_route {
+          Home -> [attribute.aria_current("page")]
+          _ -> []
+        }
+      ]
+        |> list.append([class("text-xl font-bold tracking-tighter")]),
+      [text("lillian")],
+    ),
+    html.nav([attribute.aria_label("Main navigation")], [
       html.ul([class("flex items-center gap-6 text-sm text-neutral-600")], [
-        html.li([], [
-          html.a(
-            [
-              attribute.href("/about"),
-              class("hover:text-neutral-900 transition-colors"),
-            ],
-            [
-              text("About"),
-            ],
-          ),
-        ]),
-        html.li([], [
-          html.a(
-            [
-              attribute.href("/categories"),
-              class("hover:text-neutral-900 transition-colors"),
-            ],
-            [
-              text("Categories"),
-            ],
-          ),
-        ]),
+        nav_item("/about", "About", current_route == About),
+        nav_item("/categories", "Categories", case current_route {
+          Categories | CategoryDetail(_) -> True
+          _ -> False
+        }),
       ]),
     ]),
   ])
+}
+
+fn nav_item(href: String, label: String, is_current: Bool) -> Element(msg) {
+  let attrs = case is_current {
+    True -> [
+      attribute.href(href),
+      attribute.aria_current("page"),
+      class("text-neutral-900 font-medium"),
+    ]
+    False -> [
+      attribute.href(href),
+      class("hover:text-neutral-900 transition-colors"),
+    ]
+  }
+  html.li([], [html.a(attrs, [text(label)])])
 }
 
 fn footer() -> Element(msg) {
