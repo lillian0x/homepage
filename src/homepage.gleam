@@ -621,7 +621,10 @@ fn external_link(url: String, label: String) -> Element(msg) {
         "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
       ),
     ],
-    [text(label)],
+    [
+      text(label),
+      html.span([class("sr-only")], [text(", opens in a new tab")]),
+    ],
   )
 }
 
