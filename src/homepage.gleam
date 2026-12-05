@@ -22,6 +22,12 @@ fn do_fetch_json(
   on_error: fn(String) -> Nil,
 ) -> Nil
 
+@external(javascript, "./dom_ffi.mjs", "handle_scroll_on_navigation")
+fn handle_scroll_on_navigation() -> Nil
+
+@external(javascript, "./dom_ffi.mjs", "set_title")
+fn set_title(title: String) -> Nil
+
 type RemoteData(a) {
   Loading
   Loaded(a)
@@ -62,12 +68,14 @@ fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
     Ok(uri) -> parse_route(uri)
     Error(_) -> Home
   }
+  let initial_articles = Loading
 
   #(
-    Model(route: initial_route, articles: Loading),
+    Model(route: initial_route, articles: initial_articles),
     effect.batch([
       modem.init(fn(uri) { UrlChanged(parse_route(uri)) }),
       fetch_articles(),
+      update_title_effect(initial_route, initial_articles),
     ]),
   )
 }
@@ -119,22 +127,71 @@ fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
         run_transition(fn() { dispatch(TransitionReady(next_route)) })
       }),
     )
-
     TransitionReady(next_route) -> #(
       Model(..model, route: next_route),
-      effect.none(),
+      effect.batch([
+        effect.from(fn(_) { handle_scroll_on_navigation() }),
+        update_title_effect(next_route, model.articles),
+      ]),
     )
-
-    ArticlesFetched(Ok(articles)) -> #(
-      Model(..model, articles: Loaded(articles)),
-      effect.none(),
-    )
+    ArticlesFetched(Ok(articles)) -> {
+      let next_articles = Loaded(articles)
+      #(
+        Model(..model, articles: next_articles),
+        update_title_effect(model.route, next_articles),
+      )
+    }
 
     ArticlesFetched(Error(reason)) -> #(
       Model(..model, articles: Failed(reason)),
       effect.none(),
     )
   }
+}
+
+fn page_title(
+  route: Route,
+  articles_state: RemoteData(List(Article)),
+) -> String {
+  let site_name = "lillian"
+
+  case route {
+    Home -> site_name
+    About -> "About | " <> site_name
+    Categories -> "Categories | " <> site_name
+    CategoryDetail(slug) -> {
+      let display_name = case articles_state {
+        Loaded(articles) ->
+          case
+            list.find(articles, fn(a) {
+              string.lowercase(a.category) == string.lowercase(slug)
+            })
+          {
+            Ok(a) -> a.category
+            Error(_) -> slug
+          }
+        _ -> slug
+      }
+      display_name <> " | " <> site_name
+    }
+    ArticleDetail(id) ->
+      case articles_state {
+        Loaded(articles) ->
+          case list.find(articles, fn(a) { a.id == id }) {
+            Ok(a) -> a.title <> " | " <> site_name
+            Error(_) -> "Article not found | " <> site_name
+          }
+        _ -> site_name
+      }
+    NotFound -> "404 Not Found | " <> site_name
+  }
+}
+
+fn update_title_effect(
+  route: Route,
+  articles: RemoteData(List(Article)),
+) -> Effect(msg) {
+  effect.from(fn(_) { set_title(page_title(route, articles)) })
 }
 
 fn with_articles(
