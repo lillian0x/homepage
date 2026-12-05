@@ -142,17 +142,12 @@ fn with_articles(
   render: fn(List(Article)) -> Element(Msg),
 ) -> Element(Msg) {
   case state {
-    Loading ->
-      html.p(
-        [
-          attribute.role("status"),
-          attribute.aria_live("polite"),
-          class("text-xs text-neutral-400"),
-        ],
-        [text("Loading...")],
-      )
+    Loading -> element.none()
 
-    Loaded(articles) -> render(articles)
+    Loaded(articles) ->
+      html.div([class("animate-fade-in")], [
+        render(articles),
+      ])
 
     Failed(_) ->
       html.p([class("text-sm text-neutral-500")], [

@@ -1,7 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  /* --font-serif: "Asebi Mincho", serif */
+  --animate-fade-in: fadeIn 250ms ease-out;
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 }
 
 @layer base {
