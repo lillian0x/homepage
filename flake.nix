@@ -6,80 +6,62 @@
       url = "github:cachix/git-hooks.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-  };
-  outputs =
-    {
-      self,
-      nixpkgs,
-      git-hooks,
-    }:
-    let
-      supportSystems = [
-        "x86_64-linux"
-        "aarch64-darwin"
-      ];
-      forAllSystems = nixpkgs.lib.genAttrs supportSystems;
-    in
-    {
-      devShells = forAllSystems (
-        system:
-        let
-          pkgs = import nixpkgs {
-            inherit system;
-            config.allowUnfreePredicate =
-              pkg:
-              builtins.elem (pkgs.lib.getName pkg) [
-              ];
-          };
-          inherit (self.checks.${system}.pre-commit-check) shellHook enabledPackages;
-        in
-        {
-          default = pkgs.mkShell {
-            inherit shellHook;
-            buildInputs = enabledPackages;
-            packages = with pkgs; [
-              bun
-              gleam
-              tailwindcss_4
-              beamPackages.erlang
-              beamPackages.rebar3
-            ];
-          };
-        }
-      );
-      formatter = forAllSystems (
-        system:
-        let
-          pkgs = nixpkgs.legacyPackages.${system};
-          inherit (self.checks.${system}.pre-commit-check.config) package configFile;
-        in
-        pkgs.writeShellApplication {
-          name = "pre-commit-run-all";
-          text = ''
-            ${nixpkgs.lib.getExe package} run --all-files --config ${configFile}
-          '';
-        }
-      );
-      checks = forAllSystems (
-        system:
-        let
-          pkgs = nixpkgs.legacyPackages.${system};
-        in
-        {
-          pre-commit-check = git-hooks.lib.${system}.run {
-            src = ./.;
-            hooks = {
-              nixfmt.enable = true;
-              deadnix.enable = true;
-              statix.enable = true;
-              gleam = {
-                enable = true;
-                entry = "${nixpkgs.lib.getExe pkgs.gleam} format";
-                files = "\\.gleam$";
-              };
-            };
-          };
-        }
-      );
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
+  };
+  outputs = {
+    self,
+    nixpkgs,
+    git-hooks,
+    treefmt-nix,
+  }: let
+    supportSystems = [
+      "x86_64-linux"
+      "aarch64-darwin"
+    ];
+    forAllSystems = nixpkgs.lib.genAttrs supportSystems;
+    pkgsFor = system:
+      import nixpkgs {
+        inherit system;
+        config.allowUnfreePredicate = pkg:
+          builtins.elem (nixpkgs.lib.getName pkg) [
+          ];
+      };
+    treefmtEval = forAllSystems (system: treefmt-nix.lib.evalModule (pkgsFor system) ./treefmt.nix);
+  in {
+    formatter = forAllSystems (system: treefmtEval.${system}.config.build.wrapper);
+    checks = forAllSystems (system: {
+      pre-commit-check = git-hooks.lib.${system}.run {
+        src = ./.;
+        hooks = {
+          deadnix.enable = true;
+          treefmt = {
+            enable = true;
+            package = treefmtEval.${system}.config.build.wrapper;
+          };
+        };
+      };
+      formatting = treefmtEval.${system}.config.build.check self;
+    });
+    devShells = forAllSystems (
+      system: let
+        pkgs = pkgsFor system;
+        inherit (self.checks.${system}.pre-commit-check) shellHook enabledPackages;
+      in {
+        default = pkgs.mkShell {
+          inherit shellHook;
+          buildInputs = enabledPackages;
+          packages = with pkgs; [
+            bun
+            gleam
+            tailwindcss_4
+            beamPackages.erlang
+            beamPackages.rebar3
+          ];
+        };
+      }
+    );
+  };
 }
