@@ -98,8 +98,17 @@ fn view(model: Model) -> Element(Msg) {
       ),
     ],
     [
+      html.a(
+        [
+          attribute.href("#main-content"),
+          class(
+            "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:bg-white focus:px-3 py-1.5 text-xs",
+          ),
+        ],
+        [text("Skip to main content")],
+      ),
       header(model.route),
-      html.main([class("flex-1")], [
+      html.main([attribute.id("main-content"), class("flex-1")], [
         case model.route {
           Home -> home(model.articles)
           About -> about()
