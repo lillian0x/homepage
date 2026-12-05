@@ -595,17 +595,17 @@ fn footer() -> Element(msg) {
       ]),
       html.nav([attribute.aria_label("footer navigation")], [
         html.ul([class("flex items-center gap-5 shrink-0")], [
-          html.li([], [
-            html.a(
-              [
-                attribute.href("/feed.xml"),
-                class(
-                  "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
-                ),
-              ],
-              [text("RSS")],
-            ),
-          ]),
+          // html.li([], [
+          //   html.a(
+          //     [
+          //       attribute.href("/feed.xml"),
+          //       class(
+          //         "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+          //       ),
+          //     ],
+          //     [text("RSS")],
+          //   ),
+          // ]),
           html.li([], [
             external_link("https://github.com/lillian0x", "GitHub"),
           ]),
