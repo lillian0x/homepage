@@ -195,7 +195,10 @@ fn link_item(label: String, url: String) -> Element(msg) {
         attribute.rel("noopener noreferrer"),
         class("text-sm md:text-base font-medium hover:underline"),
       ],
-      [text(label)],
+      [
+        text(label),
+        html.span([class("sr-only")], [text(", opens in a new tab")]),
+      ],
     ),
     html.span([class("text-xs text-neutral-500")], [text(url)]),
   ])
