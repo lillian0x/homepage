@@ -94,19 +94,21 @@ fn view(model: Model) -> Element(Msg) {
   html.div(
     [
       class(
-        "min-h-screen bg-white text-neutral-900 max-w-4xl mx-auto px-6 py-10 md:px-16 md:py-16",
+        "min-h-screen flex flex-col bg-white text-neutral-900 max-w-4xl mx-auto px-6 py-10 md:px-16 md:py-16",
       ),
     ],
     [
       header(),
-      case model.route {
-        Home -> home(model.articles)
-        About -> about()
-        Categories -> categories_page(model.articles)
-        CategoryDetail(slug) -> category_detail_page(slug, model.articles)
-        ArticleDetail(id) -> article(model.articles, id)
-        NotFound -> not_found()
-      },
+      html.main([class("flex-1")], [
+        case model.route {
+          Home -> home(model.articles)
+          About -> about()
+          Categories -> categories_page(model.articles)
+          CategoryDetail(slug) -> category_detail_page(slug, model.articles)
+          ArticleDetail(id) -> article(model.articles, id)
+          NotFound -> not_found()
+        },
+      ]),
       footer(),
     ],
   )
@@ -127,14 +129,14 @@ fn home(articles: List(Article)) -> Element(Msg) {
       article_section(year, year_articles)
     })
 
-  html.main([], [
+  html.div([], [
     hero(),
     html.div([class("space-y-16")], year_sections),
   ])
 }
 
 fn about() -> Element(Msg) {
-  html.main([], [
+  html.div([], [
     html.header([class("mb-16 max-w-md")], [
       html.h1(
         [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
@@ -195,7 +197,7 @@ fn article(articles: List(Article), id: Int) -> Element(Msg) {
     Ok(a) -> {
       let category_slug = string.lowercase(a.category)
 
-      html.main([], [
+      html.div([], [
         html.header([class("mb-16 max-w-2xl")], [
           html.a(
             [
@@ -244,7 +246,7 @@ fn article_not_found(articles: List(Article)) -> Element(Msg) {
     |> sort_articles()
     |> list.take(3)
 
-  html.main([], [
+  html.div([], [
     html.header([class("mb-16 max-w-md")], [
       html.a(
         [
@@ -268,7 +270,7 @@ fn article_not_found(articles: List(Article)) -> Element(Msg) {
 }
 
 fn not_found() -> Element(msg) {
-  html.main([], [
+  html.div([], [
     html.header([class("mb-12 max-w-md")], [
       html.a(
         [
@@ -318,7 +320,7 @@ fn categories_page(articles: List(Article)) -> Element(msg) {
     |> list.map(fn(a) { a.category })
     |> list.unique()
 
-  html.main([], [
+  html.div([], [
     // 見出しエリア（category_detail_page と同じ余白・サイズ感に統一）
     html.header([class("mb-16 max-w-md")], [
       html.h1(
@@ -372,7 +374,7 @@ fn category_detail_page(
     [] -> category_slug
   }
 
-  html.main([], [
+  html.div([], [
     // 見出しエリア（余計な div を削減）
     html.header([class("mb-16 max-w-md")], [
       html.a(
