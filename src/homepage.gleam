@@ -45,6 +45,7 @@ fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
   let articles = [
     Article(1, "最初の記事", "test", "2025-12-09", "記事1の本文です。"),
     Article(2, "2つ目の記事", "test", "2026-11-08", "記事2の本文です。"),
+    Article(3, "3つ目の記事", "waste", "2026-11-07", "記事3の本文です。"),
   ]
 
   #(
@@ -191,22 +192,79 @@ fn link_item(label: String, url: String) -> Element(msg) {
 
 fn article(articles: List(Article), id: Int) -> Element(Msg) {
   case list.find(articles, fn(a) { a.id == id }) {
-    Ok(a) ->
-      html.main([class("px-4")], [
-        html.h1([class("text-2xl")], [text(a.title)]),
-        html.p([class("text-xs font-mono text-gray-500 mb-2")], [
-          text("公開日: "),
-          html.time([attribute.datetime(a.published_at)], [
-            text(a.published_at),
+    Ok(a) -> {
+      let category_slug = string.lowercase(a.category)
+
+      html.main([], [
+        html.header([class("mb-16 max-w-2xl")], [
+          html.a(
+            [
+              attribute.href("/"),
+              class(
+                "inline-block mb-6 text-xs text-neutral-500 hover:text-neutral-900",
+              ),
+            ],
+            [text("← All articles")],
+          ),
+          html.h1(
+            [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
+            [text(a.title)],
+          ),
+          html.div([class("flex items-center gap-4 text-xs text-neutral-500")], [
+            html.time([attribute.datetime(a.published_at)], [
+              text(a.published_at),
+            ]),
+            html.span([], [text("·")]),
+            html.a(
+              [
+                attribute.href("/categories/" <> category_slug),
+                class("hover:text-neutral-900 hover:underline"),
+              ],
+              [text(a.category)],
+            ),
           ]),
         ]),
-        html.p([], [text(a.body)]),
-        html.p([class("mt-2")], [
-          html.a([attribute.href("/"), class("hover:underline")], [text("戻る")]),
-        ]),
+        html.div(
+          [
+            class(
+              "border-t border-neutral-200 pt-8 max-w-2xl space-y-6 text-sm md:text-base leading-relaxed text-neutral-800 whitespace-pre-wrap",
+            ),
+          ],
+          [text(a.body)],
+        ),
       ])
-    Error(_) -> html.p([], [text("記事が見つかりません")])
+    }
+    Error(_) -> article_not_found(articles)
   }
+}
+
+fn article_not_found(articles: List(Article)) -> Element(Msg) {
+  let recent =
+    articles
+    |> sort_articles()
+    |> list.take(3)
+
+  html.main([], [
+    html.header([class("mb-16 max-w-md")], [
+      html.a(
+        [
+          attribute.href("/"),
+          class(
+            "inline-block mb-6 text-xs text-neutral-500 hover:text-neutral-900",
+          ),
+        ],
+        [text("← All articles")],
+      ),
+      html.h1(
+        [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
+        [text("Article not found")],
+      ),
+      html.p([class("text-sm md:text-base leading-relaxed text-neutral-600")], [
+        text("指定された記事は削除されたか、URLが変更された可能性があります。"),
+      ]),
+    ]),
+    two_column_section("Recent Articles", article_list(recent)),
+  ])
 }
 
 fn not_found() -> Element(msg) {
@@ -508,7 +566,6 @@ fn footer() -> Element(msg) {
       ),
     ],
     [
-      // 左側：ライセンス表記 ＋ コピーライト
       html.div([class("space-y-1 max-w-md")], [
         html.p([], [
           text("Code is licensed under "),
@@ -524,14 +581,15 @@ fn footer() -> Element(msg) {
         ]),
         html.p([], [text("\u{00A9} 2026 lillian")]),
       ]),
-      // 右側：RSS ＋ 外部アカウントリンク
       html.nav([attribute.aria_label("footer navigation")], [
         html.ul([class("flex items-center gap-5 shrink-0")], [
           html.li([], [
             html.a(
               [
                 attribute.href("/feed.xml"),
-                class("hover:text-neutral-900"),
+                class(
+                  "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+                ),
               ],
               [text("RSS")],
             ),
