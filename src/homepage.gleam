@@ -210,17 +210,47 @@ fn article(articles: List(Article), id: Int) -> Element(Msg) {
 }
 
 fn not_found() -> Element(msg) {
-  html.p([class("text-center")], [
-    html.img([attribute.src("/404 NotFound.png"), attribute.alt("404 NotFound")]),
-    html.a(
-      [
-        attribute.href("https://github.com/SAWARATSUKI/KawaiiLogos"),
-        attribute.target("_blank"),
-        attribute.rel("noopener"),
-        class("text-yellow-500 hover:underline"),
-      ],
-      [text("KawaiiLogos")],
-    ),
+  html.main([], [
+    html.header([class("mb-12 max-w-md")], [
+      html.a(
+        [
+          attribute.href("/"),
+          class(
+            "inline-block mb-6 text-xs text-neutral-500 hover:text-neutral-900",
+          ),
+        ],
+        [text("← Back to home")],
+      ),
+      html.h1([class("text-2xl md:text-3xl font-semibold tracking-tight")], [
+        text("404 Not Found"),
+      ]),
+    ]),
+    html.div([class("flex flex-col items-center text-center py-4")], [
+      html.figure([class("mb-8")], [
+        html.img([
+          attribute.src("/404 NotFound.png"),
+          attribute.alt("404 Not Found"),
+          class("w-full max-w-md mb-4"),
+        ]),
+        html.figcaption([class("text-xs text-neutral-500")], [
+          text("Logo by "),
+          external_link(
+            "https://github.com/SAWARATSUKI/KawaiiLogos",
+            "KawaiiLogos",
+          ),
+        ]),
+      ]),
+      html.p(
+        [
+          class(
+            "text-sm md:text-base leading-relaxed text-neutral-600 max-w-md",
+          ),
+        ],
+        [
+          text("お探しのページは見つかりませんでした。URLが間違っているか、移動した可能性があります。"),
+        ],
+      ),
+    ]),
   ])
 }
 
