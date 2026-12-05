@@ -315,17 +315,10 @@ fn about() -> Element(Msg) {
 
 fn link_item(label: String, url: String) -> Element(msg) {
   html.li([class("py-4 flex items-baseline justify-between gap-4")], [
-    html.a(
-      [
-        attribute.href(url),
-        attribute.target("_blank"),
-        attribute.rel("noopener noreferrer"),
-        class("text-sm md:text-base font-medium hover:underline"),
-      ],
-      [
-        text(label),
-        html.span([class("sr-only")], [text(", opens in a new tab")]),
-      ],
+    external_link(
+      url,
+      label,
+      "text-sm md:text-base font-medium hover:underline",
     ),
     html.span([class("text-xs text-neutral-500")], [text(url)]),
   ])
@@ -426,6 +419,7 @@ fn not_found() -> Element(msg) {
           external_link(
             "https://github.com/SAWARATSUKI/KawaiiLogos",
             "KawaiiLogos",
+            "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
           ),
         ]),
       ]),
@@ -708,11 +702,16 @@ fn footer() -> Element(msg) {
       html.div([class("space-y-1 max-w-md")], [
         html.p([], [
           text("Code is licensed under "),
-          external_link("https://opensource.org/licenses/MIT", "MIT"),
+          external_link(
+            "https://opensource.org/licenses/MIT",
+            "MIT",
+            "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+          ),
           text(". Words and images are licensed under "),
           external_link(
             "https://creativecommons.org/licenses/by-sa/4.0/",
             "CC BY-SA 4.0",
+            "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
           ),
           text(
             ". Quoted images remain the copyright of their respective authors.",
@@ -734,13 +733,25 @@ fn footer() -> Element(msg) {
           //   ),
           // ]),
           html.li([], [
-            external_link("https://github.com/lillian0x", "GitHub"),
+            external_link(
+              "https://github.com/lillian0x",
+              "GitHub",
+              "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+            ),
           ]),
           html.li([], [
-            external_link("https://codeberg.org/lillian0x", "Codeberg"),
+            external_link(
+              "https://codeberg.org/lillian0x",
+              "Codeberg",
+              "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+            ),
           ]),
           html.li([], [
-            external_link("https://nostx.io/lillian@amau.cc", "Nostr"),
+            external_link(
+              "https://nostx.io/lillian@amau.cc",
+              "Nostr",
+              "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+            ),
           ]),
         ]),
       ]),
@@ -748,15 +759,17 @@ fn footer() -> Element(msg) {
   )
 }
 
-fn external_link(url: String, label: String) -> Element(msg) {
+fn external_link(
+  url: String,
+  label: String,
+  class_name: String,
+) -> Element(msg) {
   html.a(
     [
       attribute.href(url),
       attribute.target("_blank"),
       attribute.rel("noopener noreferrer"),
-      class(
-        "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
-      ),
+      class(class_name),
     ],
     [
       text(label),
