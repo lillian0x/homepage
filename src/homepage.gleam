@@ -1,3 +1,5 @@
+import gleam/dynamic.{type Dynamic}
+import gleam/dynamic/decode
 import gleam/int
 import gleam/list
 import gleam/order
@@ -12,6 +14,19 @@ import modem
 
 @external(javascript, "./transition_ffi.mjs", "run_transition")
 fn run_transition(callback: fn() -> Nil) -> Nil
+
+@external(javascript, "./http_ffi.mjs", "fetch_json")
+fn do_fetch_json(
+  url: String,
+  on_success: fn(Dynamic) -> Nil,
+  on_error: fn(String) -> Nil,
+) -> Nil
+
+type RemoteData(a) {
+  Loading
+  Loaded(a)
+  Failed(String)
+}
 
 type Route {
   Home
@@ -33,7 +48,13 @@ type Article {
 }
 
 type Model {
-  Model(route: Route, articles: List(Article))
+  Model(route: Route, articles: RemoteData(List(Article)))
+}
+
+type Msg {
+  UrlChanged(Route)
+  TransitionReady(Route)
+  ArticlesFetched(Result(List(Article), String))
 }
 
 fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
@@ -42,16 +63,37 @@ fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
     Error(_) -> Home
   }
 
-  let articles = [
-    Article(1, "最初の記事", "test", "2025-12-09", "記事1の本文です。"),
-    Article(2, "2つ目の記事", "test", "2026-11-08", "記事2の本文です。"),
-    Article(3, "3つ目の記事", "waste", "2026-11-07", "記事3の本文です。"),
-  ]
-
   #(
-    Model(route: initial_route, articles: articles),
-    modem.init(fn(uri) { UrlChanged(parse_route(uri)) }),
+    Model(route: initial_route, articles: Loading),
+    effect.batch([
+      modem.init(fn(uri) { UrlChanged(parse_route(uri)) }),
+      fetch_articles(),
+    ]),
   )
+}
+
+fn article_decoder() -> decode.Decoder(Article) {
+  use id <- decode.field("id", decode.int)
+  use title <- decode.field("title", decode.string)
+  use category <- decode.field("category", decode.string)
+  use published_at <- decode.field("published_at", decode.string)
+  use body <- decode.field("body", decode.string)
+  decode.success(Article(id:, title:, category:, published_at:, body:))
+}
+
+fn fetch_articles() -> Effect(Msg) {
+  effect.from(fn(dispatch) {
+    do_fetch_json(
+      "/articles.json",
+      fn(raw_json) {
+        case decode.run(raw_json, decode.list(article_decoder())) {
+          Ok(articles) -> dispatch(ArticlesFetched(Ok(articles)))
+          Error(_) -> dispatch(ArticlesFetched(Error("JSONの形式が不正です")))
+        }
+      },
+      fn(err) { dispatch(ArticlesFetched(Error(err))) },
+    )
+  })
 }
 
 fn parse_route(uri: Uri) -> Route {
@@ -69,11 +111,6 @@ fn parse_route(uri: Uri) -> Route {
   }
 }
 
-type Msg {
-  UrlChanged(Route)
-  TransitionReady(Route)
-}
-
 fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
   case msg {
     UrlChanged(next_route) -> #(
@@ -87,6 +124,40 @@ fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
       Model(..model, route: next_route),
       effect.none(),
     )
+
+    ArticlesFetched(Ok(articles)) -> #(
+      Model(..model, articles: Loaded(articles)),
+      effect.none(),
+    )
+
+    ArticlesFetched(Error(reason)) -> #(
+      Model(..model, articles: Failed(reason)),
+      effect.none(),
+    )
+  }
+}
+
+fn with_articles(
+  state: RemoteData(List(Article)),
+  render: fn(List(Article)) -> Element(Msg),
+) -> Element(Msg) {
+  case state {
+    Loading ->
+      html.p(
+        [
+          attribute.role("status"),
+          attribute.aria_live("polite"),
+          class("text-xs text-neutral-400"),
+        ],
+        [text("Loading...")],
+      )
+
+    Loaded(articles) -> render(articles)
+
+    Failed(_) ->
+      html.p([class("text-sm text-neutral-500")], [
+        text("データの読み込みに失敗しました。再読み込みしてください。"),
+      ])
   }
 }
 
@@ -110,11 +181,15 @@ fn view(model: Model) -> Element(Msg) {
       header(model.route),
       html.main([attribute.id("main-content"), class("flex-1")], [
         case model.route {
-          Home -> home(model.articles)
+          Home -> with_articles(model.articles, home)
           About -> about()
-          Categories -> categories_page(model.articles)
-          CategoryDetail(slug) -> category_detail_page(slug, model.articles)
-          ArticleDetail(id) -> article(model.articles, id)
+          Categories -> with_articles(model.articles, categories_page)
+          CategoryDetail(slug) ->
+            with_articles(model.articles, fn(articles) {
+              category_detail_page(slug, articles)
+            })
+          ArticleDetail(id) ->
+            with_articles(model.articles, fn(articles) { article(articles, id) })
           NotFound -> not_found()
         },
       ]),

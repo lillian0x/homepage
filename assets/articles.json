@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "title": "最初の記事",
+    "category": "programming",
+    "published_at": "2025-12-09",
+    "body": "記事1の本文です。"
+  },
+  {
+    "id": 2,
+    "title": "2つ目の記事",
+    "category": "design",
+    "published_at": "2026-11-08",
+    "body": "記事2の本文です。"
+  },
+  {
+    "id": 3,
+    "title": "3つ目の記事",
+    "category": "art",
+    "published_at": "2026-11-07",
+    "body": "記事3の本文です。"
+  }
+]
