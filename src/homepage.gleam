@@ -197,17 +197,9 @@ fn article(articles: List(Article), id: Int) -> Element(Msg) {
     Ok(a) -> {
       let category_slug = string.lowercase(a.category)
 
-      html.div([], [
+      html.article([], [
         html.header([class("mb-16 max-w-2xl")], [
-          html.a(
-            [
-              attribute.href("/"),
-              class(
-                "inline-block mb-6 text-xs text-neutral-500 hover:text-neutral-900",
-              ),
-            ],
-            [text("← All articles")],
-          ),
+          back_link("/", "All articles"),
           html.h1(
             [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
             [text(a.title)],
@@ -216,7 +208,7 @@ fn article(articles: List(Article), id: Int) -> Element(Msg) {
             html.time([attribute.datetime(a.published_at)], [
               text(a.published_at),
             ]),
-            html.span([], [text("·")]),
+            html.span([attribute.aria_hidden(True)], [text("·")]),
             html.a(
               [
                 attribute.href("/categories/" <> category_slug),
@@ -248,15 +240,7 @@ fn article_not_found(articles: List(Article)) -> Element(Msg) {
 
   html.div([], [
     html.header([class("mb-16 max-w-md")], [
-      html.a(
-        [
-          attribute.href("/"),
-          class(
-            "inline-block mb-6 text-xs text-neutral-500 hover:text-neutral-900",
-          ),
-        ],
-        [text("← All articles")],
-      ),
+      back_link("/", "All articles"),
       html.h1(
         [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
         [text("Article not found")],
@@ -272,15 +256,7 @@ fn article_not_found(articles: List(Article)) -> Element(Msg) {
 fn not_found() -> Element(msg) {
   html.div([], [
     html.header([class("mb-12 max-w-md")], [
-      html.a(
-        [
-          attribute.href("/"),
-          class(
-            "inline-block mb-6 text-xs text-neutral-500 hover:text-neutral-900",
-          ),
-        ],
-        [text("← Back to home")],
-      ),
+      back_link("/", "Back to home"),
       html.h1([class("text-2xl md:text-3xl font-semibold tracking-tight")], [
         text("404 Not Found"),
       ]),
@@ -377,15 +353,7 @@ fn category_detail_page(
   html.div([], [
     // 見出しエリア（余計な div を削減）
     html.header([class("mb-16 max-w-md")], [
-      html.a(
-        [
-          attribute.href("/categories"),
-          class(
-            "inline-block mb-6 text-xs text-neutral-500 hover:text-neutral-900",
-          ),
-        ],
-        [text("← All categories")],
-      ),
+      back_link("/categories", "All categories"),
       html.h1(
         [class("text-2xl md:text-3xl font-semibold tracking-tight mb-2")],
         [text(display_name)],
@@ -640,6 +608,21 @@ fn external_link(url: String, label: String) -> Element(msg) {
     [
       text(label),
       html.span([class("sr-only")], [text(", opens in a new tab")]),
+    ],
+  )
+}
+
+fn back_link(href: String, label: String) -> Element(msg) {
+  html.a(
+    [
+      attribute.href(href),
+      class(
+        "inline-flex items-center gap-1.5 mb-6 text-xs text-neutral-500 hover:text-neutral-900",
+      ),
+    ],
+    [
+      html.span([attribute.aria_hidden(True)], [text("←")]),
+      text(label),
     ],
   )
 }
