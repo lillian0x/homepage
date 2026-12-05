@@ -275,10 +275,24 @@ fn not_found() -> Element(msg) {
     ]),
     html.div([class("flex flex-col items-center text-center py-4")], [
       html.figure([class("mb-8")], [
-        html.img([
-          attribute.src("/404 NotFound.png"),
-          attribute.alt("404 Not Found"),
-          class("w-full max-w-md mb-4"),
+        html.picture([], [
+          html.source([
+            attribute.srcset("/404NotFound.avif"),
+            attribute.type_("image/avif"),
+          ]),
+          html.source([
+            attribute.srcset("/404NotFound.webp"),
+            attribute.type_("image/webp"),
+          ]),
+          html.img([
+            attribute.src("/404NotFound.png"),
+            attribute.alt("404 Not Found"),
+            attribute.width(448),
+            attribute.height(250),
+            attribute.attribute("loading", "lazy"),
+            attribute.attribute("decoding", "async"),
+            class("w-full max-w-md mb-4"),
+          ]),
         ]),
         html.figcaption([class("text-xs text-neutral-500")], [
           text("Logo by "),
