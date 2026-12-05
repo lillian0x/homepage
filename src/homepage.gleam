@@ -469,12 +469,22 @@ fn article_section(year: String, articles: List(Article)) -> Element(msg) {
 }
 
 fn two_column_section(heading: String, content: Element(msg)) -> Element(msg) {
+  let heading_id =
+    "section-" <> string.lowercase(string.replace(heading, " ", "-"))
+
   html.section(
-    [class("border-t border-neutral-200 pt-8 md:grid md:grid-cols-3 gap-6")],
     [
-      html.h2([class("text-sm font-medium text-neutral-900 mb-4 md:mb-0")], [
-        text(heading),
-      ]),
+      attribute.aria_labelledby(heading_id),
+      class("border-t border-neutral-200 pt-8 md:grid md:grid-cols-3 gap-6"),
+    ],
+    [
+      html.h2(
+        [
+          attribute.id(heading_id),
+          class("text-sm font-medium text-neutral-900 mb-4 md:mb-0"),
+        ],
+        [text(heading)],
+      ),
       html.div([class("md:col-span-2")], [content]),
     ],
   )
