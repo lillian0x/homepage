@@ -1,5 +1,6 @@
 import gleam/int
 import gleam/list
+import gleam/order
 import gleam/string
 import gleam/uri.{type Uri}
 import lustre
@@ -111,9 +112,23 @@ fn view(model: Model) -> Element(Msg) {
 }
 
 fn home(articles: List(Article)) -> Element(Msg) {
-  html.main([class("px-4")], [
+  let sorted = sort_articles(articles)
+
+  let years =
+    sorted
+    |> list.map(fn(a) { string.slice(a.published_at, 0, 4) })
+    |> list.unique()
+
+  let year_sections =
+    list.map(years, fn(year) {
+      let year_articles =
+        list.filter(sorted, fn(a) { string.starts_with(a.published_at, year) })
+      article_section(year, year_articles)
+    })
+
+  html.main([], [
     hero(),
-    article_section("2026", articles),
+    html.div([class("space-y-16")], year_sections),
   ])
 }
 
@@ -258,9 +273,11 @@ fn category_detail_page(
   articles: List(Article),
 ) -> Element(msg) {
   let filtered =
-    list.filter(articles, fn(a) {
+    articles
+    |> list.filter(fn(a) {
       string.lowercase(a.category) == string.lowercase(category_slug)
     })
+    |> sort_articles()
 
   let display_name = case filtered {
     [first, ..] -> first.category
@@ -297,6 +314,15 @@ fn category_detail_page(
       _ -> two_column_section("Articles", article_list(filtered))
     },
   ])
+}
+
+fn sort_articles(articles: List(Article)) -> List(Article) {
+  list.sort(articles, fn(a, b) {
+    order.break_tie(
+      string.compare(b.published_at, a.published_at),
+      int.compare(b.id, a.id),
+    )
+  })
 }
 
 // カテゴリ詳細用のシンプルな記事リスト（矢印・装飾spanなし）
