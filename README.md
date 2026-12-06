@@ -10,7 +10,7 @@ Gleam + Lustre + blogatto + Tailwind CSS v4 で構築した静的ブログ・ポ
 | 言語 / ランタイム | **Gleam** (Erlang/BEAM) | 型安全な静的サイト生成・ビルド制御 |
 | HTML / UI | **Lustre** | コンポーネントベースの静的 HTML レンダリング |
 | 静的サイトジェネレータ | **blogatto** | Djot 記事パース、ルーティング、RSS / サイトマップ生成、開発サーバー |
-| スタイリング | **Tailwind CSS v4** | ユーティリティファースト CSS と本番ミニファイ出力 |
+| スタイリング | **Tailwind CSS v4** | ユーティリティファースト CSS と本番minify出力 |
 | 画像最適化 | **ImageMagick**  | AVIF / WebP フォーマットへの自動変換 |
 | 環境管理 / CI | **Nix Flake** | 依存ツールのバージョン固定、開発シェル、単一コマンドビルド |
 | ホスティング | **GitHub Pages** | GitHub Actions による自動ビルド・デプロイ |
@@ -73,7 +73,6 @@ HTML 側では `<picture>` 要素で AVIF → WebP → 元画像の順にフォ�
 ```bash
 nix develop
 ```
-
 又は
 
 ```bash
@@ -105,7 +104,7 @@ nix run .#build
 
 ```
 
-画像最適化・`BASE_PATH=/homepage/` での静的サイト生成・`404.html` 出力・Tailwind CSS のミニファイが一括実行され、`dist/` に成果物が出力されます。
+画像最適化・`BASE_PATH=/homepage/` での静的サイト生成・`404.html` 出力・Tailwind CSS のminifyが一括実行され、`dist/` に成果物が出力されます。
 
 ### GitHub Pages へのデプロイ
 
