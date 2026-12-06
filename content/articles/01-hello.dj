@@ -1,0 +1,19 @@
++++
+id = 1
+title = "Gleam と Lustre で高速な個人サイトを作る"
+category = "programming"
+published_at = "2026-12-06"
++++
+
+クライアントに重いパーサーを送らず、ビルド時に構造化 JSON を生成する設計メモです。
+
+## ブロック型の定義
+
+Gleam のカスタム型を使うと、存在しないブロック種別をコンパイル時に排除できます。
+
+```gleam
+pub type ContentBlock {
+  Paragraph(text: String)
+  Heading(text: String)
+  CodeBlock(lang: String, code: String)
+}

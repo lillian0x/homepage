@@ -2,6 +2,7 @@ import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
 import gleam/int
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/order
 import gleam/string
 import gleam/uri.{type Uri}
@@ -15,12 +16,15 @@ import modem
 @external(javascript, "./transition_ffi.mjs", "run_transition")
 fn run_transition(callback: fn() -> Nil) -> Nil
 
-@external(javascript, "./http_ffi.mjs", "fetch_json")
+@external(javascript, "./http_ffi.mjs", "do_fetch_json")
 fn do_fetch_json(
   url: String,
   on_success: fn(Dynamic) -> Nil,
   on_error: fn(String) -> Nil,
 ) -> Nil
+
+@external(javascript, "./http_ffi.mjs", "schedule_idle_prefetch")
+fn schedule_idle_prefetch(callback: fn() -> Nil) -> Nil
 
 @external(javascript, "./dom_ffi.mjs", "handle_scroll_on_navigation")
 fn handle_scroll_on_navigation() -> Nil
@@ -43,24 +47,32 @@ type Route {
   NotFound
 }
 
+type ContentBlock {
+  Paragraph(text: String)
+  Heading(text: String)
+  CodeBlock(lang: String, code: String)
+}
+
 type Article {
   Article(
     id: Int,
     title: String,
     category: String,
     published_at: String,
-    body: String,
+    body: Option(List(ContentBlock)),
   )
 }
 
 type Model {
-  Model(route: Route, articles: RemoteData(List(Article)))
+  Model(route: Route, articles: RemoteData(List(Article)), all_prefetched: Bool)
 }
 
 type Msg {
   UrlChanged(Route)
   TransitionReady(Route)
-  ArticlesFetched(Result(List(Article), String))
+  InitialDataFetched(Result(List(Article), String))
+  SingleArticleFetched(Result(Article, String))
+  AllArticlesPrefetched(Result(List(Article), String))
 }
 
 fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
@@ -68,16 +80,150 @@ fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
     Ok(uri) -> parse_route(uri)
     Error(_) -> Home
   }
-  let initial_articles = Loading
+
+  let #(initial_articles, initial_fetch_effect) = case initial_route {
+    ArticleDetail(id) -> #(Loading, fetch_single_article(id))
+    Home | Categories | CategoryDetail(_) | About | NotFound -> #(
+      Loading,
+      fetch_index(),
+    )
+  }
 
   #(
-    Model(route: initial_route, articles: initial_articles),
+    Model(
+      route: initial_route,
+      articles: initial_articles,
+      all_prefetched: False,
+    ),
     effect.batch([
       modem.init(fn(uri) { UrlChanged(parse_route(uri)) }),
-      fetch_articles(),
+      initial_fetch_effect,
       update_title_effect(initial_route, initial_articles),
     ]),
   )
+}
+
+fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
+  case msg {
+    UrlChanged(next_route) -> #(
+      model,
+      effect.from(fn(dispatch) {
+        run_transition(fn() { dispatch(TransitionReady(next_route)) })
+      }),
+    )
+
+    TransitionReady(next_route) -> {
+      // 遷移先が記事詳細で、まだ本文(body)が手元にない場合は個別JSONを取得（Save-Data等で未プリフェッチ時のフォールバック）
+      let on_demand_effect = case next_route, model.articles {
+        ArticleDetail(id), Loaded(articles) ->
+          case list.find(articles, fn(a) { a.id == id }) {
+            Ok(Article(body: Some(_), ..)) -> effect.none()
+            _ -> fetch_single_article(id)
+          }
+        _, _ -> effect.none()
+      }
+
+      #(
+        Model(..model, route: next_route),
+        effect.batch([
+          effect.from(fn(_) { handle_scroll_on_navigation() }),
+          update_title_effect(next_route, model.articles),
+          on_demand_effect,
+        ]),
+      )
+    }
+
+    // 1段階目完了（index.json または 単体記事）：描画確定後、アイドル時プリフェッチを予約
+    InitialDataFetched(Ok(articles)) -> {
+      let next_articles = Loaded(articles)
+      let idle_effect = case model.all_prefetched {
+        True -> effect.none()
+        False -> prefetch_all_in_idle()
+      }
+      #(
+        Model(..model, articles: next_articles),
+        effect.batch([
+          update_title_effect(model.route, next_articles),
+          idle_effect,
+        ]),
+      )
+    }
+
+    InitialDataFetched(Error(reason)) -> #(
+      Model(..model, articles: Failed(reason)),
+      effect.none(),
+    )
+
+    // 単体記事取得完了：既存リストがあればマージし、なければ1件リストとして保持
+    SingleArticleFetched(Ok(fetched)) -> {
+      let merged = case model.articles {
+        Loaded(existing) ->
+          case list.any(existing, fn(a) { a.id == fetched.id }) {
+            True ->
+              list.map(existing, fn(a) {
+                case a.id == fetched.id {
+                  True -> fetched
+                  False -> a
+                }
+              })
+            False -> [fetched, ..existing]
+          }
+        _ -> [fetched]
+      }
+      let next_articles = Loaded(merged)
+      let idle_effect = case model.all_prefetched {
+        True -> effect.none()
+        False -> prefetch_all_in_idle()
+      }
+      #(
+        Model(..model, articles: next_articles),
+        effect.batch([
+          update_title_effect(model.route, next_articles),
+          idle_effect,
+        ]),
+      )
+    }
+
+    SingleArticleFetched(Error(reason)) ->
+      case model.articles {
+        // すでに一覧データがある場合は一覧を壊さずそのままにする
+        Loaded(_) -> #(model, effect.none())
+        // 初回 /articles/:id 直アクセスで単体JSON取得が失敗した場合、
+        // index.json 取得へフォールバックしてアプリ全体が止まるのを防ぐ
+        _ -> #(Model(..model, articles: Failed(reason)), fetch_index())
+      }
+    // 2段階目完了（all.json）：完全版リストへ静かに差し替え
+    AllArticlesPrefetched(Ok(all_articles)) -> {
+      let next_articles = Loaded(all_articles)
+      #(
+        Model(..model, articles: next_articles, all_prefetched: True),
+        update_title_effect(model.route, next_articles),
+      )
+    }
+
+    // バックグラウンドプリフェッチの失敗はUIエラーにせず静かに無視
+    AllArticlesPrefetched(Error(_)) -> #(model, effect.none())
+  }
+}
+
+fn content_block_decoder() -> decode.Decoder(ContentBlock) {
+  use block_type <- decode.field("type", decode.string)
+  case block_type {
+    "paragraph" -> {
+      use text <- decode.field("text", decode.string)
+      decode.success(Paragraph(text:))
+    }
+    "heading" -> {
+      use text <- decode.field("text", decode.string)
+      decode.success(Heading(text:))
+    }
+    "code" -> {
+      use lang <- decode.optional_field("lang", "", decode.string)
+      use code <- decode.field("code", decode.string)
+      decode.success(CodeBlock(lang:, code:))
+    }
+    _ -> decode.failure(Paragraph(""), "ContentBlock")
+  }
 }
 
 fn article_decoder() -> decode.Decoder(Article) {
@@ -85,22 +231,65 @@ fn article_decoder() -> decode.Decoder(Article) {
   use title <- decode.field("title", decode.string)
   use category <- decode.field("category", decode.string)
   use published_at <- decode.field("published_at", decode.string)
-  use body <- decode.field("body", decode.string)
+  // body フィールドが無い（index.json）場合は None、ある場合は Some(List(ContentBlock))
+  use body <- decode.optional_field(
+    "body",
+    None,
+    decode.optional(decode.list(content_block_decoder())),
+  )
   decode.success(Article(id:, title:, category:, published_at:, body:))
 }
 
-fn fetch_articles() -> Effect(Msg) {
+fn fetch_index() -> Effect(Msg) {
   effect.from(fn(dispatch) {
     do_fetch_json(
-      "/articles.json",
-      fn(raw_json) {
-        case decode.run(raw_json, decode.list(article_decoder())) {
-          Ok(articles) -> dispatch(ArticlesFetched(Ok(articles)))
-          Error(_) -> dispatch(ArticlesFetched(Error("JSONの形式が不正です")))
+      "/data/index.json",
+      fn(raw) {
+        case decode.run(raw, decode.list(article_decoder())) {
+          Ok(articles) -> dispatch(InitialDataFetched(Ok(articles)))
+          Error(errs) ->
+            dispatch(
+              InitialDataFetched(Error("Decode error: " <> string.inspect(errs))),
+            )
         }
       },
-      fn(err) { dispatch(ArticlesFetched(Error(err))) },
+      fn(err) { dispatch(InitialDataFetched(Error(err))) },
     )
+  })
+}
+
+fn fetch_single_article(id: Int) -> Effect(Msg) {
+  effect.from(fn(dispatch) {
+    do_fetch_json(
+      "/data/articles/" <> int.to_string(id) <> ".json",
+      fn(raw) {
+        case decode.run(raw, decode.list(article_decoder())) {
+          Ok(articles) -> dispatch(InitialDataFetched(Ok(articles)))
+          Error(errs) ->
+            dispatch(
+              InitialDataFetched(Error("Decode error: " <> string.inspect(errs))),
+            )
+        }
+      },
+      fn(err) { dispatch(SingleArticleFetched(Error(err))) },
+    )
+  })
+}
+
+fn prefetch_all_in_idle() -> Effect(Msg) {
+  effect.from(fn(dispatch) {
+    schedule_idle_prefetch(fn() {
+      do_fetch_json(
+        "/data/all.json",
+        fn(raw) {
+          case decode.run(raw, decode.list(article_decoder())) {
+            Ok(articles) -> dispatch(AllArticlesPrefetched(Ok(articles)))
+            Error(_) -> dispatch(AllArticlesPrefetched(Error("Decode error")))
+          }
+        },
+        fn(err) { dispatch(AllArticlesPrefetched(Error(err))) },
+      )
+    })
   })
 }
 
@@ -116,36 +305,6 @@ fn parse_route(uri: Uri) -> Route {
         Error(_) -> NotFound
       }
     _ -> NotFound
-  }
-}
-
-fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
-  case msg {
-    UrlChanged(next_route) -> #(
-      model,
-      effect.from(fn(dispatch) {
-        run_transition(fn() { dispatch(TransitionReady(next_route)) })
-      }),
-    )
-    TransitionReady(next_route) -> #(
-      Model(..model, route: next_route),
-      effect.batch([
-        effect.from(fn(_) { handle_scroll_on_navigation() }),
-        update_title_effect(next_route, model.articles),
-      ]),
-    )
-    ArticlesFetched(Ok(articles)) -> {
-      let next_articles = Loaded(articles)
-      #(
-        Model(..model, articles: next_articles),
-        update_title_effect(model.route, next_articles),
-      )
-    }
-
-    ArticlesFetched(Error(reason)) -> #(
-      Model(..model, articles: Failed(reason)),
-      effect.none(),
-    )
   }
 }
 
@@ -199,16 +358,11 @@ fn with_articles(
   render: fn(List(Article)) -> Element(Msg),
 ) -> Element(Msg) {
   case state {
-    Loading -> element.none()
+    Loading | Failed(_) -> element.none()
 
     Loaded(articles) ->
       html.div([class("animate-fade-in")], [
         render(articles),
-      ])
-
-    Failed(_) ->
-      html.p([class("text-sm text-neutral-500")], [
-        text("データの読み込みに失敗しました。再読み込みしてください。"),
       ])
   }
 }
@@ -350,17 +504,75 @@ fn article(articles: List(Article), id: Int) -> Element(Msg) {
             ),
           ]),
         ]),
-        html.div(
-          [
-            class(
-              "border-t border-neutral-200 pt-8 max-w-2xl space-y-6 text-sm md:text-base leading-relaxed text-neutral-800 whitespace-pre-wrap",
-            ),
-          ],
-          [text(a.body)],
-        ),
+        case a.body {
+          Some(blocks) ->
+            html.div(
+              [
+                class(
+                  "border-t border-neutral-200 pt-8 max-w-2xl space-y-6 animate-fade-in",
+                ),
+              ],
+              list.map(blocks, render_block),
+            )
+          None ->
+            html.div([class("border-t border-neutral-200 pt-8 max-w-2xl")], [])
+        },
       ])
     }
     Error(_) -> article_not_found(articles)
+  }
+}
+
+fn render_block(block: ContentBlock) -> Element(msg) {
+  case block {
+    Paragraph(content) ->
+      html.p(
+        [
+          class("text-sm md:text-base leading-relaxed text-neutral-800"),
+        ],
+        [text(content)],
+      )
+
+    Heading(heading_text) ->
+      html.h2(
+        [
+          class(
+            "text-lg md:text-xl font-semibold tracking-tight text-neutral-900 pt-6",
+          ),
+        ],
+        [text(heading_text)],
+      )
+
+    CodeBlock(lang, code_text) ->
+      html.figure(
+        [
+          class(
+            "my-6 rounded-md border border-neutral-200 bg-neutral-50 overflow-hidden",
+          ),
+        ],
+        [
+          case lang {
+            "" -> element.none()
+            _ ->
+              html.figcaption(
+                [
+                  class(
+                    "px-4 py-1.5 border-b border-neutral-200 text-xs font-mono text-neutral-500 select-none",
+                  ),
+                ],
+                [text(lang)],
+              )
+          },
+          html.pre(
+            [
+              class(
+                "p-4 overflow-x-auto text-xs md:text-sm font-mono leading-relaxed text-neutral-800",
+              ),
+            ],
+            [html.code([], [text(code_text)])],
+          ),
+        ],
+      )
   }
 }
 
