@@ -1,3 +1,4 @@
+// src/site/config.gleam
 import blogatto/config
 import blogatto/config/feed/rss
 import blogatto/config/post as post_config
@@ -21,8 +22,22 @@ const site_url = "https://example.com"
 
 const site_name = "lillian"
 
-// サイトで扱うカテゴリ一覧（必要に応じて追加）
+const site_description =
+  "My corner of the internet. Notes and experiments on programming, design, and generative art."
+
 const known_categories = ["Programming", "Design", "Art"]
+
+type PageMeta {
+  PageMeta(
+    title: String,
+    description: String,
+    path: String,
+    og_type: String,
+    image: Option(String),
+    noindex: Bool,
+    json_ld: Option(String),
+  )
+}
 
 pub fn config() -> config.Config(Nil) {
   let articles_cfg =
@@ -133,7 +148,7 @@ pub fn config() -> config.Config(Nil) {
     |> config.route("/categories", categories_page)
     |> config.route("/404.html", fn(_) { not_found_page() })
     |> config.rss_feed(
-      rss.new(site_name, site_url, "My corner of the internet")
+      rss.new(site_name, site_url, site_description)
       |> rss.output("feed.xml"),
     )
     |> config.sitemap(sitemap.new("/sitemap.xml"))
@@ -156,49 +171,131 @@ fn dict_to_attrs(
   |> list.map(fn(pair) { attribute.attribute(pair.0, pair.1) })
 }
 
-// 共通 HTML ドキュメントシェル（lang="en" 統一・ファビコン・View Transitions フォーカス移動対応）
-fn document_shell(
-  page_title: String,
-  current_path: String,
-  content: Element(Nil),
-) -> Element(Nil) {
-  html.html([attribute.lang("en")], [
-    html.head([], [
-      html.meta([attribute.charset("utf-8")]),
+// 共通 HTML ドキュメントシェル（SEO メタタグ・OGP・canonical・JSON-LD・ファビコン対応）
+fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
+  let canonical_url = site_url <> meta.path
+
+  let robots_meta = case meta.noindex {
+    True -> [
       html.meta([
-        attribute.name("viewport"),
-        attribute.content("width=device-width, initial-scale=1"),
+        attribute.name("robots"),
+        attribute.content("noindex, nofollow"),
       ]),
-      html.title([], page_title),
-      html.link([
-        attribute.rel("icon"),
-        attribute.href("/favicon.png"),
-        attribute.type_("image/svg+xml"),
+    ]
+    False -> [
+      html.link([attribute.rel("canonical"), attribute.href(canonical_url)]),
+    ]
+  }
+
+  let og_image_meta = case meta.image {
+    Some(img_path) -> {
+      let full_img = case string.starts_with(img_path, "http") {
+        True -> img_path
+        False -> site_url <> img_path
+      }
+      [
+        html.meta([
+          attribute.attribute("property", "og:image"),
+          attribute.content(full_img),
+        ]),
+        html.meta([
+          attribute.name("twitter:card"),
+          attribute.content("summary_large_image"),
+        ]),
+      ]
+    }
+    None -> [
+      html.meta([
+        attribute.name("twitter:card"),
+        attribute.content("summary"),
       ]),
-      html.link([
-        attribute.rel("apple-touch-icon"),
-        attribute.href("/favicon.png"),
-      ]),
-      html.link([attribute.rel("stylesheet"), attribute.href("/style.css")]),
-      html.link([
-        attribute.rel("alternate"),
-        attribute.type_("application/rss+xml"),
-        attribute.title(site_name),
-        attribute.href("/feed.xml"),
-      ]),
+    ]
+  }
+
+  let json_ld_tag = case meta.json_ld {
+    Some(schema) -> [
       element.unsafe_raw_html(
         "",
         "script",
-        [attribute.type_("speculationrules")],
-        "{\"prefetch\":[{\"where\":{\"href_matches\":\"/*\"},\"eagerness\":\"moderate\"}]}",
+        [attribute.type_("application/ld+json")],
+        schema,
       ),
-      element.unsafe_raw_html(
-        "",
-        "script",
-        [],
-        "if(!('CSSViewTransitionRule' in window)&&'startViewTransition' in document){const go=async(u,push)=>{const r=await fetch(u);const t=r.headers.get('content-type')||'';if(!r.ok||!t.includes('text/html')){location.href=u;return;}const d=new DOMParser().parseFromString(await r.text(),'text/html');const m=d.querySelector('main'),h=d.querySelector('header');if(!m||!h){location.href=u;return;}document.startViewTransition(()=>{document.title=d.title;document.querySelector('main').replaceWith(m);document.querySelector('header').replaceWith(h);if(push){history.pushState(null,'',u);window.scrollTo(0,0);}const nm=document.querySelector('main');if(nm)nm.focus({preventScroll:true});});};document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a');if(!a||a.target==='_blank'||a.origin!==location.origin||a.pathname.endsWith('.xml')||a.pathname===location.pathname&&a.hash)return;e.preventDefault();go(a.href,true);});window.addEventListener('popstate',()=>go(location.href,false));}",
-      ),
-    ]),
+    ]
+    None -> []
+  }
+
+  html.html([attribute.lang("en")], [
+    html.head(
+      [],
+      list.flatten([
+        [
+          html.meta([attribute.charset("utf-8")]),
+          html.meta([
+            attribute.name("viewport"),
+            attribute.content("width=device-width, initial-scale=1"),
+          ]),
+          html.title([], meta.title),
+          html.meta([
+            attribute.name("description"),
+            attribute.content(meta.description),
+          ]),
+          html.meta([
+            attribute.attribute("property", "og:site_name"),
+            attribute.content(site_name),
+          ]),
+          html.meta([
+            attribute.attribute("property", "og:type"),
+            attribute.content(meta.og_type),
+          ]),
+          html.meta([
+            attribute.attribute("property", "og:title"),
+            attribute.content(meta.title),
+          ]),
+          html.meta([
+            attribute.attribute("property", "og:description"),
+            attribute.content(meta.description),
+          ]),
+          html.meta([
+            attribute.attribute("property", "og:url"),
+            attribute.content(canonical_url),
+          ]),
+        ],
+        robots_meta,
+        og_image_meta,
+        [
+          html.link([
+            attribute.rel("icon"),
+            attribute.href("/favicon.png"),
+            attribute.type_("image/png"),
+            attribute.attribute("sizes", "128x128"),
+          ]),
+          html.link([
+            attribute.rel("apple-touch-icon"),
+            attribute.href("/favicon.png"),
+          ]),
+          html.link([attribute.rel("stylesheet"), attribute.href("/app.css")]),
+          html.link([
+            attribute.rel("alternate"),
+            attribute.type_("application/rss+xml"),
+            attribute.title(site_name),
+            attribute.href("/feed.xml"),
+          ]),
+          element.unsafe_raw_html(
+            "",
+            "script",
+            [attribute.type_("speculationrules")],
+            "{\"prerender\":[{\"where\":{\"href_matches\":\"/*\"},\"eagerness\":\"moderate\"}]}",
+          ),
+          element.unsafe_raw_html(
+            "",
+            "script",
+            [],
+            "if(!('CSSViewTransitionRule' in window)&&'startViewTransition' in document){const go=async(u,push)=>{const r=await fetch(u);const t=r.headers.get('content-type')||'';if(!r.ok||!t.includes('text/html')){location.href=u;return;}const d=new DOMParser().parseFromString(await r.text(),'text/html');const m=d.querySelector('main'),h=d.querySelector('header');if(!m||!h){location.href=u;return;}document.startViewTransition(()=>{document.title=d.title;document.querySelector('main').replaceWith(m);document.querySelector('header').replaceWith(h);if(push){history.pushState(null,'',u);window.scrollTo(0,0);}const nm=document.querySelector('main');if(nm)nm.focus({preventScroll:true});});};document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a');if(!a||a.target==='_blank'||a.origin!==location.origin||a.pathname.endsWith('.xml')||a.pathname===location.pathname&&a.hash)return;e.preventDefault();go(a.href,true);});window.addEventListener('popstate',()=>go(location.href,false));}",
+          ),
+        ],
+        json_ld_tag,
+      ]),
+    ),
     html.body(
       [
         class(
@@ -215,7 +312,7 @@ fn document_shell(
           ],
           [text("Skip to main content")],
         ),
-        header(current_path),
+        header(meta.path),
         html.main(
           [
             attribute.id("main-content"),
@@ -245,8 +342,15 @@ fn home_page(posts: List(Post(Nil))) -> Element(Nil) {
     })
 
   document_shell(
-    site_name,
-    "/",
+    PageMeta(
+      title: site_name,
+      description: site_description,
+      path: "/",
+      og_type: "website",
+      image: None,
+      noindex: False,
+      json_ld: None,
+    ),
     html.div([], [
       hero(),
       html.div([class("space-y-16")], year_sections),
@@ -256,8 +360,17 @@ fn home_page(posts: List(Post(Nil))) -> Element(Nil) {
 
 fn about_page() -> Element(Nil) {
   document_shell(
-    "About | " <> site_name,
-    "/about",
+    PageMeta(
+      title: "About | " <> site_name,
+      description: "About "
+        <> site_name
+        <> " — notes and experiments on programming, design, and generative art.",
+      path: "/about",
+      og_type: "website",
+      image: None,
+      noindex: False,
+      json_ld: None,
+    ),
     html.div([], [
       html.header([class("mb-16 max-w-md")], [
         html.h1(
@@ -311,11 +424,37 @@ fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
   let category = post_category(p)
   let category_slug = string.lowercase(category)
   let date_str = format_date(p.date)
+  let page_path = "/articles/" <> p.slug
+  let description = post_description(p, category)
+  let cover_image = dict.get(p.extras, "image") |> option.from_result()
   let #(newer_post, older_post) = adjacent_posts(p, all_posts)
 
+  let schema =
+    "{\"@context\":\"https://schema.org\",\"@type\":\"BlogPosting\",\"headline\":\""
+    <> json_escape(p.title)
+    <> "\",\"description\":\""
+    <> json_escape(description)
+    <> "\",\"datePublished\":\""
+    <> date_str
+    <> "\",\"url\":\""
+    <> site_url
+    <> page_path
+    <> "\",\"author\":{\"@type\":\"Person\",\"name\":\""
+    <> json_escape(site_name)
+    <> "\",\"url\":\""
+    <> site_url
+    <> "\"}}"
+
   document_shell(
-    p.title <> " | " <> site_name,
-    "/articles/" <> p.slug,
+    PageMeta(
+      title: p.title <> " | " <> site_name,
+      description: description,
+      path: page_path,
+      og_type: "article",
+      image: cover_image,
+      noindex: False,
+      json_ld: Some(schema),
+    ),
     html.article([], [
       html.header([class("mb-16 max-w-2xl")], [
         back_link("/", "All articles"),
@@ -344,6 +483,31 @@ fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
       post_pagination(newer_post, older_post),
     ]),
   )
+}
+
+fn post_description(p: Post(Nil), category: String) -> String {
+  case dict.get(p.extras, "description") {
+    Ok(desc) if desc != "" -> desc
+    _ ->
+      case dict.get(p.extras, "excerpt") {
+        Ok(exc) if exc != "" -> exc
+        _ ->
+          p.title
+          <> " — an article on "
+          <> category
+          <> " by "
+          <> site_name
+          <> "."
+      }
+  }
+}
+
+fn json_escape(s: String) -> String {
+  s
+  |> string.replace("\\", "\\\\")
+  |> string.replace("\"", "\\\"")
+  |> string.replace("\n", " ")
+  |> string.replace("\r", "")
 }
 
 fn post_pagination(
@@ -408,7 +572,6 @@ fn adjacent_posts(
   current: Post(Nil),
   all_posts: List(Post(Nil)),
 ) -> #(Option(Post(Nil)), Option(Post(Nil))) {
-  // sort_posts は新しい順（降順）
   let sorted = sort_posts(all_posts)
   find_adjacent(sorted, current.slug, None)
 }
@@ -435,8 +598,15 @@ fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
     |> list.unique()
 
   document_shell(
-    "Categories | " <> site_name,
-    "/categories",
+    PageMeta(
+      title: "Categories | " <> site_name,
+      description: "Browse all articles by topic on " <> site_name <> ".",
+      path: "/categories",
+      og_type: "website",
+      image: None,
+      noindex: False,
+      json_ld: None,
+    ),
     html.div([], [
       html.header([class("mb-16 max-w-md")], [
         html.h1(
@@ -488,8 +658,19 @@ fn category_detail_page(
     |> sort_posts()
 
   document_shell(
-    category <> " | " <> site_name,
-    "/categories/" <> slug,
+    PageMeta(
+      title: category <> " | " <> site_name,
+      description: "Articles filed under "
+        <> category
+        <> " on "
+        <> site_name
+        <> ".",
+      path: "/categories/" <> slug,
+      og_type: "website",
+      image: None,
+      noindex: False,
+      json_ld: None,
+    ),
     html.div([], [
       html.header([class("mb-16 max-w-md")], [
         back_link("/categories", "All categories"),
@@ -515,8 +696,15 @@ fn category_detail_page(
 
 fn not_found_page() -> Element(Nil) {
   document_shell(
-    "404 Not Found | " <> site_name,
-    "/404.html",
+    PageMeta(
+      title: "404 Not Found | " <> site_name,
+      description: "The requested page could not be found.",
+      path: "/404.html",
+      og_type: "website",
+      image: None,
+      noindex: True,
+      json_ld: None,
+    ),
     html.div([], [
       html.header([class("mb-12 max-w-md")], [
         back_link("/", "Back to home"),
