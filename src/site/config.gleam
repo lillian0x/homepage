@@ -1,10 +1,10 @@
-// src/site/config.gleam
 import blogatto/config
 import blogatto/config/feed/rss
 import blogatto/config/post as post_config
 import blogatto/config/robots
 import blogatto/config/sitemap
 import blogatto/post.{type Post}
+import envoy
 import gleam/dict
 import gleam/int
 import gleam/list
@@ -163,6 +163,13 @@ pub fn config() -> config.Config(Nil) {
   })
 }
 
+fn get_base_href() -> String {
+  case envoy.get("BASE_PATH") {
+    Ok(bp) if bp != "" -> bp
+    _ -> "/"
+  }
+}
+
 fn dict_to_attrs(
   attrs: dict.Dict(String, String),
 ) -> List(attribute.Attribute(Nil)) {
@@ -229,6 +236,7 @@ fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
       [],
       list.flatten([
         [
+          html.base([attribute.href(get_base_href())]),
           html.meta([attribute.charset("utf-8")]),
           html.meta([
             attribute.name("viewport"),
