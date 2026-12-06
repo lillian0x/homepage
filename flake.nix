@@ -49,7 +49,13 @@
       pkgs = pkgsFor system;
       buildScript = pkgs.writeShellApplication {
         name = "build-site";
-        runtimeInputs = self.devShells.${system}.default.nativeBuildInputs;
+        runtimeInputs = with pkgs; [
+          gleam
+          tailwindcss_4
+          beamPackages.erlang
+          beamPackages.rebar3
+          imagemagick
+        ];
         text = ''
           ./scripts/optimize-images.sh
           BASE_PATH="''${BASE_PATH:-/homepage/}" gleam run
