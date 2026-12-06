@@ -76,8 +76,7 @@
             beamPackages.erlang
             beamPackages.rebar3
             inotify-tools
-            libwebp
-            libavif
+            imagemagick
           ];
         };
       }

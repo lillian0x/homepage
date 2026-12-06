@@ -9,10 +9,10 @@ find assets content/articles -type f \
 	avif="${src}.generated.avif"
 
 	if [ ! -f "$webp" ] || [ "$src" -nt "$webp" ]; then
-		cwebp -q 82 -quiet "$src" -o "$webp"
+		magick "$src" -quality 82 "$webp"
 	fi
 
 	if [ ! -f "$avif" ] || [ "$src" -nt "$avif" ]; then
-		avifenc -q 65 -s 6 "$src" "$avif" >/dev/null
+		magick "$src" -quality 65 "$avif"
 	fi
 done
