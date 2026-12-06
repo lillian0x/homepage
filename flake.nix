@@ -45,6 +45,23 @@
       };
       formatting = treefmtEval.${system}.config.build.check self;
     });
+    apps = forAllSystems (system: let
+      pkgs = pkgsFor system;
+      buildScript = pkgs.writeShellApplication {
+        name = "build-site";
+        runtimeInputs = self.devShells.${system}.default.nativeBuildInputs;
+        text = ''
+          ./scripts/optimize-images.sh
+          BASE_PATH="''${BASE_PATH:-/homepage/}" gleam run
+          tailwindcss -i src/style.css -o dist/style.css --minify
+        '';
+      };
+    in {
+      build = {
+        type = "app";
+        program = "${buildScript}/bin/build-site";
+      };
+    });
     devShells = forAllSystems (
       system: let
         pkgs = pkgsFor system;

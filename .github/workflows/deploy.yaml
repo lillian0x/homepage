@@ -25,13 +25,7 @@ jobs:
         uses: DeterminateSystems/nix-installer-action@main
 
       - name: Build static site
-        run: |
-          nix develop --command bash -euo pipefail -c '
-            chmod +x scripts/optimize-images.sh
-            ./scripts/optimize-images.sh
-            gleam run
-            tailwindcss -i src/style.css -o dist/style.css --minify
-          '
+        run: nix run .#build
 
       - name: Setup Pages
         uses: actions/configure-pages@v6.0.0
