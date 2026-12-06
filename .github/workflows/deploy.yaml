@@ -33,7 +33,7 @@ jobs:
             chmod +x scripts/optimize-images.sh
             ./scripts/optimize-images.sh
             gleam run
-            tailwindcss -i src/app.css -o dist/app.css --minify
+            tailwindcss -i src/style.css -o dist/style.css --minify
           '
 
       - name: Setup Pages
