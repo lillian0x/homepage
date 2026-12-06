@@ -80,20 +80,25 @@ pub fn config() -> config.Config(Nil) {
           ]),
         )
 
-      case replace_ext_with_generated(src) {
-        Ok(gen_base) ->
+      let lower = string.lowercase(src)
+      case
+        string.ends_with(lower, ".png")
+        || string.ends_with(lower, ".jpg")
+        || string.ends_with(lower, ".jpeg")
+      {
+        True ->
           html.picture([], [
             html.source([
-              attribute.srcset(gen_base <> ".avif"),
+              attribute.srcset(src <> ".generated.avif"),
               attribute.type_("image/avif"),
             ]),
             html.source([
-              attribute.srcset(gen_base <> ".webp"),
+              attribute.srcset(src <> ".generated.webp"),
               attribute.type_("image/webp"),
             ]),
             img_tag,
           ])
-        Error(Nil) -> img_tag
+        False -> img_tag
       }
     })
     |> post_config.a(fn(attrs, href, title, children) {
