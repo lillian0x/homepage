@@ -749,11 +749,11 @@ fn not_found_page() -> Element(Nil) {
         html.figure([class("mb-8")], [
           html.picture([], [
             html.source([
-              attribute.srcset("404NotFound.avif"),
+              attribute.srcset("404NotFound.png.generated.avif"),
               attribute.type_("image/avif"),
             ]),
             html.source([
-              attribute.srcset("404NotFound.webp"),
+              attribute.srcset("404NotFound.png.generated.webp"),
               attribute.type_("image/webp"),
             ]),
             html.img([
