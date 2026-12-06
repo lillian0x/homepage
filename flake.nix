@@ -54,7 +54,6 @@
           inherit shellHook;
           buildInputs = enabledPackages;
           packages = with pkgs; [
-            bun
             gleam
             tailwindcss_4
             beamPackages.erlang
