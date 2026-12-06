@@ -168,7 +168,6 @@ pub fn config() -> config.Config(Nil) {
     |> config.route("/", home_page)
     |> config.route("/about", fn(_) { about_page() })
     |> config.route("/categories", categories_page)
-    |> config.route("/404.html", fn(_) { not_found_page() })
     |> config.rss_feed(
       rss.new(site_name, site_url, site_description)
       |> rss.output("feed.xml"),
@@ -727,7 +726,7 @@ fn category_detail_page(
   )
 }
 
-fn not_found_page() -> Element(Nil) {
+pub fn not_found_page() -> Element(Nil) {
   document_shell(
     PageMeta(
       title: "404 Not Found | " <> site_name,

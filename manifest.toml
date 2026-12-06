@@ -54,3 +54,4 @@ envoy = { version = ">= 1.2.0 and < 2.0.0" }
 gleam_stdlib = { version = ">= 1.0.0 and < 2.0.0" }
 gleam_time = { version = ">= 1.11.0 and < 2.0.0" }
 lustre = { version = ">= 5.8.0 and < 6.0.0" }
+simplifile = { version = ">= 2.7.0 and < 3.0.0" }

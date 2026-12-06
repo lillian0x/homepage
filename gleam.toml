@@ -18,5 +18,6 @@ lustre = ">= 5.8.0 and < 6.0.0"
 blogatto = ">= 8.0.0 and < 9.0.0"
 gleam_time = ">= 1.11.0 and < 2.0.0"
 envoy = ">= 1.2.0 and < 2.0.0"
+simplifile = ">= 2.7.0 and < 3.0.0"
 
 [dev_dependencies]
