@@ -1,12 +1,13 @@
 import blogatto/config
 import blogatto/config/feed/rss
 import blogatto/config/post as post_config
+import blogatto/config/robots
 import blogatto/config/sitemap
 import blogatto/post.{type Post}
 import gleam/dict
 import gleam/int
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
 import gleam/order
 import gleam/result
 import gleam/string
@@ -60,6 +61,25 @@ pub fn config() -> config.Config(Nil) {
         children,
       )
     })
+    |> post_config.a(fn(attrs, href, title, children) {
+      let title_attrs = case title {
+        Some(t) -> [attribute.title(t)]
+        None -> []
+      }
+      html.a(
+        list.flatten([
+          [
+            attribute.href(href),
+            class(
+              "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
+            ),
+          ],
+          title_attrs,
+          dict_to_attrs(attrs),
+        ]),
+        children,
+      )
+    })
     |> post_config.img(fn(attrs, src, alt, title) {
       let title_attrs = case title {
         Some(t) -> [attribute.title(t)]
@@ -101,26 +121,7 @@ pub fn config() -> config.Config(Nil) {
         False -> img_tag
       }
     })
-    |> post_config.a(fn(attrs, href, title, children) {
-      let title_attrs = case title {
-        Some(t) -> [attribute.title(t)]
-        None -> []
-      }
-      html.a(
-        list.flatten([
-          [
-            attribute.href(href),
-            class(
-              "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
-            ),
-          ],
-          title_attrs,
-          dict_to_attrs(attrs),
-        ]),
-        children,
-      )
-    })
-    |> post_config.template(fn(p, _all_posts) { article_page(p) })
+    |> post_config.template(fn(p, all_posts) { article_page(p, all_posts) })
 
   let base_cfg =
     config.new(site_url)
@@ -136,6 +137,7 @@ pub fn config() -> config.Config(Nil) {
       |> rss.output("feed.xml"),
     )
     |> config.sitemap(sitemap.new("/sitemap.xml"))
+    |> config.robots(robots.new(site_url <> "/sitemap.xml"))
 
   // 各カテゴリ詳細ページ（/categories/:slug）のルートを登録
   list.fold(known_categories, base_cfg, fn(acc, cat) {
@@ -146,18 +148,6 @@ pub fn config() -> config.Config(Nil) {
   })
 }
 
-fn replace_ext_with_generated(path: String) -> Result(String, Nil) {
-  let lower = string.lowercase(path)
-  case string.ends_with(lower, ".png") || string.ends_with(lower, ".jpg") {
-    True -> Ok(string.drop_end(path, 4) <> ".generated")
-    False ->
-      case string.ends_with(lower, ".jpeg") {
-        True -> Ok(string.drop_end(path, 5) <> ".generated")
-        False -> Error(Nil)
-      }
-  }
-}
-
 fn dict_to_attrs(
   attrs: dict.Dict(String, String),
 ) -> List(attribute.Attribute(Nil)) {
@@ -166,13 +156,13 @@ fn dict_to_attrs(
   |> list.map(fn(pair) { attribute.attribute(pair.0, pair.1) })
 }
 
-// 共通 HTML ドキュメントシェル（View Transitions + Speculation Rules 込み）
+// 共通 HTML ドキュメントシェル（lang="en" 統一・ファビコン・View Transitions フォーカス移動対応）
 fn document_shell(
   page_title: String,
   current_path: String,
   content: Element(Nil),
 ) -> Element(Nil) {
-  html.html([attribute.lang("ja")], [
+  html.html([attribute.lang("en")], [
     html.head([], [
       html.meta([attribute.charset("utf-8")]),
       html.meta([
@@ -180,6 +170,15 @@ fn document_shell(
         attribute.content("width=device-width, initial-scale=1"),
       ]),
       html.title([], page_title),
+      html.link([
+        attribute.rel("icon"),
+        attribute.href("/favicon.png"),
+        attribute.type_("image/svg+xml"),
+      ]),
+      html.link([
+        attribute.rel("apple-touch-icon"),
+        attribute.href("/favicon.png"),
+      ]),
       html.link([attribute.rel("stylesheet"), attribute.href("/style.css")]),
       html.link([
         attribute.rel("alternate"),
@@ -191,13 +190,13 @@ fn document_shell(
         "",
         "script",
         [attribute.type_("speculationrules")],
-        "{\"prerender\":[{\"where\":{\"href_matches\":\"/*\"},\"eagerness\":\"moderate\"}]}",
+        "{\"prefetch\":[{\"where\":{\"href_matches\":\"/*\"},\"eagerness\":\"moderate\"}]}",
       ),
       element.unsafe_raw_html(
         "",
         "script",
         [],
-        "if(!('CSSViewTransitionRule' in window)&&'startViewTransition' in document){const go=async(u,push)=>{const r=await fetch(u);const t=r.headers.get('content-type')||'';if(!r.ok||!t.includes('text/html')){location.href=u;return;}const d=new DOMParser().parseFromString(await r.text(),'text/html');const m=d.querySelector('main'),h=d.querySelector('header');if(!m||!h){location.href=u;return;}document.startViewTransition(()=>{document.title=d.title;document.querySelector('main').replaceWith(m);document.querySelector('header').replaceWith(h);if(push){history.pushState(null,'',u);window.scrollTo(0,0);}});};document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a');if(!a||a.target==='_blank'||a.origin!==location.origin||a.pathname.endsWith('.xml')||a.pathname===location.pathname&&a.hash)return;e.preventDefault();go(a.href,true);});window.addEventListener('popstate',()=>go(location.href,false));}",
+        "if(!('CSSViewTransitionRule' in window)&&'startViewTransition' in document){const go=async(u,push)=>{const r=await fetch(u);const t=r.headers.get('content-type')||'';if(!r.ok||!t.includes('text/html')){location.href=u;return;}const d=new DOMParser().parseFromString(await r.text(),'text/html');const m=d.querySelector('main'),h=d.querySelector('header');if(!m||!h){location.href=u;return;}document.startViewTransition(()=>{document.title=d.title;document.querySelector('main').replaceWith(m);document.querySelector('header').replaceWith(h);if(push){history.pushState(null,'',u);window.scrollTo(0,0);}const nm=document.querySelector('main');if(nm)nm.focus({preventScroll:true});});};document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a');if(!a||a.target==='_blank'||a.origin!==location.origin||a.pathname.endsWith('.xml')||a.pathname===location.pathname&&a.hash)return;e.preventDefault();go(a.href,true);});window.addEventListener('popstate',()=>go(location.href,false));}",
       ),
     ]),
     html.body(
@@ -217,9 +216,14 @@ fn document_shell(
           [text("Skip to main content")],
         ),
         header(current_path),
-        html.main([attribute.id("main-content"), class("flex-1")], [
-          content,
-        ]),
+        html.main(
+          [
+            attribute.id("main-content"),
+            attribute.tabindex(-1),
+            class("flex-1 focus:outline-none"),
+          ],
+          [content],
+        ),
         footer(),
       ],
     ),
@@ -263,7 +267,7 @@ fn about_page() -> Element(Nil) {
         html.p(
           [class("text-sm md:text-base leading-relaxed text-neutral-600")],
           [
-            text("このサイトと私についての簡単な紹介です。"),
+            text("A brief introduction to this site and myself."),
           ],
         ),
       ]),
@@ -278,11 +282,13 @@ fn about_page() -> Element(Nil) {
             ],
             [
               html.p([], [
-                text("プログラミング、デザイン、ジェネラティブアートなど、日々の試行錯誤やメモを書き残しています。"),
+                text(
+                  "I write notes and experiments on programming, design, and generative art.",
+                ),
               ]),
               html.p([], [
                 text(
-                  "静かで読みやすい個人サイトを目指して、Gleam と Lustre と Tailwind CSS で作っています。",
+                  "Built with Gleam, Lustre, and Tailwind CSS for a quiet and readable personal web presence.",
                 ),
               ]),
             ],
@@ -301,10 +307,11 @@ fn about_page() -> Element(Nil) {
   )
 }
 
-fn article_page(p: Post(Nil)) -> Element(Nil) {
+fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
   let category = post_category(p)
   let category_slug = string.lowercase(category)
   let date_str = format_date(p.date)
+  let #(newer_post, older_post) = adjacent_posts(p, all_posts)
 
   document_shell(
     p.title <> " | " <> site_name,
@@ -334,8 +341,91 @@ fn article_page(p: Post(Nil)) -> Element(Nil) {
         ],
         p.contents,
       ),
+      post_pagination(newer_post, older_post),
     ]),
   )
+}
+
+fn post_pagination(
+  newer: Option(Post(Nil)),
+  older: Option(Post(Nil)),
+) -> Element(Nil) {
+  case newer, older {
+    None, None -> element.none()
+    _, _ ->
+      html.nav(
+        [
+          attribute.aria_label("Article pagination"),
+          class(
+            "mt-16 pt-8 border-t border-neutral-200 max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-6",
+          ),
+        ],
+        [
+          case newer {
+            Some(np) ->
+              html.a(
+                [
+                  attribute.href("/articles/" <> np.slug),
+                  class("group flex flex-col gap-1 text-left"),
+                ],
+                [
+                  html.span([class("text-xs text-neutral-500")], [
+                    text("← Newer"),
+                  ]),
+                  html.span(
+                    [class("text-sm font-medium group-hover:underline")],
+                    [text(np.title)],
+                  ),
+                ],
+              )
+            None -> html.div([], [])
+          },
+          case older {
+            Some(op) ->
+              html.a(
+                [
+                  attribute.href("/articles/" <> op.slug),
+                  class("group flex flex-col gap-1 sm:text-right sm:items-end"),
+                ],
+                [
+                  html.span([class("text-xs text-neutral-500")], [
+                    text("Older →"),
+                  ]),
+                  html.span(
+                    [class("text-sm font-medium group-hover:underline")],
+                    [text(op.title)],
+                  ),
+                ],
+              )
+            None -> html.div([], [])
+          },
+        ],
+      )
+  }
+}
+
+fn adjacent_posts(
+  current: Post(Nil),
+  all_posts: List(Post(Nil)),
+) -> #(Option(Post(Nil)), Option(Post(Nil))) {
+  // sort_posts は新しい順（降順）
+  let sorted = sort_posts(all_posts)
+  find_adjacent(sorted, current.slug, None)
+}
+
+fn find_adjacent(
+  posts: List(Post(Nil)),
+  target_slug: String,
+  prev: Option(Post(Nil)),
+) -> #(Option(Post(Nil)), Option(Post(Nil))) {
+  case posts {
+    [] -> #(None, None)
+    [head, ..tail] ->
+      case head.slug == target_slug {
+        True -> #(prev, list.first(tail) |> option.from_result())
+        False -> find_adjacent(tail, target_slug, Some(head))
+      }
+  }
 }
 
 fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
@@ -356,7 +446,7 @@ fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
         html.p(
           [class("text-sm md:text-base leading-relaxed text-neutral-600")],
           [
-            text("トピックごとの記事一覧です。"),
+            text("Browse articles by topic."),
           ],
         ),
       ]),
@@ -415,7 +505,7 @@ fn category_detail_page(
         [] ->
           html.p(
             [class("border-t border-neutral-200 pt-8 text-sm text-neutral-500")],
-            [text("このカテゴリの記事はまだありません。")],
+            [text("No articles in this category yet.")],
           )
         _ -> two_column_section("Articles", post_list(filtered))
       },
@@ -438,11 +528,11 @@ fn not_found_page() -> Element(Nil) {
         html.figure([class("mb-8")], [
           html.picture([], [
             html.source([
-              attribute.srcset("/404NotFound.generated.avif"),
+              attribute.srcset("/404NotFound.avif"),
               attribute.type_("image/avif"),
             ]),
             html.source([
-              attribute.srcset("/404NotFound.generated.webp"),
+              attribute.srcset("/404NotFound.webp"),
               attribute.type_("image/webp"),
             ]),
             html.img([
@@ -471,7 +561,9 @@ fn not_found_page() -> Element(Nil) {
             ),
           ],
           [
-            text("お探しのページは見つかりませんでした。URLが間違っているか、移動した可能性があります。"),
+            text(
+              "The page you are looking for could not be found. It may have been moved or the URL may be incorrect.",
+            ),
           ],
         ),
       ]),

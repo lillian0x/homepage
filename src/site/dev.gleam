@@ -1,11 +1,11 @@
 import blogatto/dev
 import blogatto/error
 import gleam/io
-import site/site
+import site/config
 
 pub fn main() {
   case
-    site.config()
+    config.config()
     |> dev.new()
     |> dev.build_command(
       "./scripts/optimize-images.sh && gleam run && tailwindcss -i src/style.css -o dist/style.css --minify",
