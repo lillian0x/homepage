@@ -59,6 +59,9 @@
             tailwindcss_4
             beamPackages.erlang
             beamPackages.rebar3
+            inotify-tools
+            libwebp
+            libavif
           ];
         };
       }

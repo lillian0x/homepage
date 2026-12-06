@@ -60,6 +60,42 @@ pub fn config() -> config.Config(Nil) {
         children,
       )
     })
+    |> post_config.img(fn(attrs, src, alt, title) {
+      let title_attrs = case title {
+        Some(t) -> [attribute.title(t)]
+        None -> []
+      }
+
+      let img_tag =
+        html.img(
+          list.flatten([
+            [
+              attribute.src(src),
+              attribute.alt(alt),
+              attribute.attribute("loading", "lazy"),
+              attribute.attribute("decoding", "async"),
+            ],
+            title_attrs,
+            dict_to_attrs(attrs),
+          ]),
+        )
+
+      case replace_ext_with_generated(src) {
+        Ok(gen_base) ->
+          html.picture([], [
+            html.source([
+              attribute.srcset(gen_base <> ".avif"),
+              attribute.type_("image/avif"),
+            ]),
+            html.source([
+              attribute.srcset(gen_base <> ".webp"),
+              attribute.type_("image/webp"),
+            ]),
+            img_tag,
+          ])
+        Error(Nil) -> img_tag
+      }
+    })
     |> post_config.a(fn(attrs, href, title, children) {
       let title_attrs = case title {
         Some(t) -> [attribute.title(t)]
@@ -103,6 +139,18 @@ pub fn config() -> config.Config(Nil) {
       category_detail_page(cat, posts)
     })
   })
+}
+
+fn replace_ext_with_generated(path: String) -> Result(String, Nil) {
+  let lower = string.lowercase(path)
+  case string.ends_with(lower, ".png") || string.ends_with(lower, ".jpg") {
+    True -> Ok(string.drop_end(path, 4) <> ".generated")
+    False ->
+      case string.ends_with(lower, ".jpeg") {
+        True -> Ok(string.drop_end(path, 5) <> ".generated")
+        False -> Error(Nil)
+      }
+  }
 }
 
 fn dict_to_attrs(
@@ -385,11 +433,11 @@ fn not_found_page() -> Element(Nil) {
         html.figure([class("mb-8")], [
           html.picture([], [
             html.source([
-              attribute.srcset("/404NotFound.avif"),
+              attribute.srcset("/404NotFound.generated.avif"),
               attribute.type_("image/avif"),
             ]),
             html.source([
-              attribute.srcset("/404NotFound.webp"),
+              attribute.srcset("/404NotFound.generated.webp"),
               attribute.type_("image/webp"),
             ]),
             html.img([

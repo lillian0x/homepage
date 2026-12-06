@@ -8,7 +8,7 @@ pub fn main() {
     site.config()
     |> dev.new()
     |> dev.build_command(
-      "gleam run && tailwindcss -i src/style.css -o dist/style.css --minify",
+      "./scripts/optimize-images.sh && gleam run && tailwindcss -i src/style.css -o dist/style.css --minify",
     )
     |> dev.port(3000)
     |> dev.start()
