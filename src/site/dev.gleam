@@ -1,7 +1,7 @@
 import blogatto/dev
 import blogatto/error
 import gleam/io
-import homepage/site
+import site/site
 
 pub fn main() {
   case
