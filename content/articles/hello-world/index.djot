@@ -1,9 +1,9 @@
-+++
-id = 1
-title = "Gleam と Lustre で高速な個人サイトを作る"
-category = "programming"
-published_at = "2026-12-06"
-+++
+---
+title: "Gleam と Lustre で高速な個人サイトを作る"
+date: 2026-03-01 00:00:00
+description: "最初の記事です。"
+category: "Programming"
+---
 
 クライアントに重いパーサーを送らず、ビルド時に構造化 JSON を生成する設計メモです。
 
