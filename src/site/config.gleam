@@ -18,7 +18,7 @@ import lustre/attribute.{class}
 import lustre/element.{type Element, text}
 import lustre/element/html
 
-const site_url = "https://example.com"
+const site_url = "https://lillian0x.github.io/homepage"
 
 const site_name = "lillian"
 
@@ -273,7 +273,7 @@ fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
             attribute.rel("apple-touch-icon"),
             attribute.href("/favicon.png"),
           ]),
-          html.link([attribute.rel("stylesheet"), attribute.href("/app.css")]),
+          html.link([attribute.rel("stylesheet"), attribute.href("/style.css")]),
           html.link([
             attribute.rel("alternate"),
             attribute.type_("application/rss+xml"),
