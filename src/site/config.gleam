@@ -193,6 +193,7 @@ fn dict_to_attrs(
 
 fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
   let base_href = get_base_href()
+  let skip_href = rel_path(meta.path) <> "#main-content"
   let canonical_url = case meta.path {
     "/" -> site_url <> "/"
     p -> site_url <> p
@@ -337,7 +338,7 @@ fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
       [
         html.a(
           [
-            attribute.href("#main-content"),
+            attribute.href(skip_href),
             class(
               "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:bg-white focus:px-3 py-1.5 text-xs",
             ),
