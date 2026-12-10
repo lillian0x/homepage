@@ -535,11 +535,14 @@ fn post_pagination(
               html.a(
                 [
                   attribute.href("/articles/" <> np.slug),
+                  attribute.rel("next"),
                   class("group flex flex-col gap-1 text-left"),
                 ],
                 [
                   html.span([class("text-xs text-neutral-500")], [
-                    text("← Newer"),
+                    html.span([attribute.aria_hidden(True)], [text("← ")]),
+                    text("Newer"),
+                    html.span([class("sr-only")], [text(" article: ")]),
                   ]),
                   html.span(
                     [class("text-sm font-medium group-hover:underline")],
@@ -547,18 +550,23 @@ fn post_pagination(
                   ),
                 ],
               )
-            None -> html.div([], [])
+            None -> element.none()
           },
           case older {
             Some(op) ->
               html.a(
                 [
                   attribute.href("/articles/" <> op.slug),
-                  class("group flex flex-col gap-1 sm:text-right sm:items-end"),
+                  attribute.rel("prev"),
+                  class(
+                    "group flex flex-col gap-1 sm:col-start-2 sm:text-right sm:items-end",
+                  ),
                 ],
                 [
                   html.span([class("text-xs text-neutral-500")], [
-                    text("Older →"),
+                    text("Older"),
+                    html.span([class("sr-only")], [text(" article: ")]),
+                    html.span([attribute.aria_hidden(True)], [text(" →")]),
                   ]),
                   html.span(
                     [class("text-sm font-medium group-hover:underline")],
@@ -566,7 +574,7 @@ fn post_pagination(
                   ),
                 ],
               )
-            None -> html.div([], [])
+            None -> element.none()
           },
         ],
       )
