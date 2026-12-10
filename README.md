@@ -2,7 +2,7 @@
 
 Gleam + Lustre + blogatto + Tailwind CSS v4 で構築した静的ブログ・ポートフォリオ。
 
-開発環境から画像最適化・本番ビルド・GitHub Pages へのデプロイまで Nix Flake を利用し再現可能にしている。
+開発環境から画像最適化・本番ビルド・デプロイまで Nix Flake を利用し再現可能にしている。
 
 [https://lillian0x.github.io/homepage/](https://lillian0x.github.io/homepage/)
 
@@ -83,7 +83,7 @@ nix flake check  # pre-commit フック (deadnix / フォーマット検証) の
 nix run .#build
 ```
 
-画像最適化・`BASE_PATH=/homepage/` での静的サイト生成・`404.html` 出力・Tailwind CSS のminifyが一括実行され、
+画像最適化・の静的サイト生成・`404.html` 出力・Tailwind CSS のminifyが一括実行され、
 `dist/` に成果物が出力される。
 
 ### GitHub Pages へのデプロイ
@@ -92,4 +92,4 @@ nix run .#build
 
 1. Nix 環境のセットアップ
 2. `nix run .#build` による `dist/` の生成
-3. `actions/upload-pages-artifact` と `actions/deploy-pages` による GitHub Pages への公開
+3. `actions/upload-pages-artifact` と `actions/deploy-pages` による Deploy

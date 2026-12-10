@@ -58,7 +58,7 @@
         ];
         text = ''
           ./scripts/optimize-images.sh
-          BASE_PATH="''${BASE_PATH:-/homepage/}" gleam run
+          gleam run
           tailwindcss -i src/style.css -o dist/style.css --minify
         '';
       };

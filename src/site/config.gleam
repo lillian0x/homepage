@@ -4,7 +4,6 @@ import blogatto/config/post as post_config
 import blogatto/config/robots
 import blogatto/config/sitemap
 import blogatto/post.{type Post}
-import envoy
 import gleam/dict
 import gleam/int
 import gleam/list
@@ -37,20 +36,6 @@ type PageMeta {
     noindex: Bool,
     json_ld: Option(String),
   )
-}
-
-fn get_base_href() -> String {
-  case envoy.get("BASE_PATH") {
-    Ok(bp) if bp != "" -> bp
-    _ -> "/"
-  }
-}
-
-fn rel_path(path: String) -> String {
-  case string.starts_with(path, "/") {
-    True -> string.drop_start(path, 1)
-    False -> path
-  }
 }
 
 pub fn config() -> config.Config(Nil) {
@@ -91,10 +76,6 @@ pub fn config() -> config.Config(Nil) {
       )
     })
     |> post_config.a(fn(attrs, href, title, children) {
-      let resolved_href = case string.starts_with(href, "/") {
-        True -> rel_path(href)
-        False -> href
-      }
       let title_attrs = case title {
         Some(t) -> [attribute.title(t)]
         None -> []
@@ -102,7 +83,7 @@ pub fn config() -> config.Config(Nil) {
       html.a(
         list.flatten([
           [
-            attribute.href(resolved_href),
+            attribute.href(href),
             class(
               "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
             ),
@@ -114,10 +95,6 @@ pub fn config() -> config.Config(Nil) {
       )
     })
     |> post_config.img(fn(attrs, src, alt, title) {
-      let resolved_src = case string.starts_with(src, "/") {
-        True -> rel_path(src)
-        False -> src
-      }
       let title_attrs = case title {
         Some(t) -> [attribute.title(t)]
         None -> []
@@ -127,7 +104,7 @@ pub fn config() -> config.Config(Nil) {
         html.img(
           list.flatten([
             [
-              attribute.src(resolved_src),
+              attribute.src(src),
               attribute.alt(alt),
               attribute.attribute("loading", "lazy"),
               attribute.attribute("decoding", "async"),
@@ -137,7 +114,7 @@ pub fn config() -> config.Config(Nil) {
           ]),
         )
 
-      let lower = string.lowercase(resolved_src)
+      let lower = string.lowercase(src)
       case
         string.ends_with(lower, ".png")
         || string.ends_with(lower, ".jpg")
@@ -146,11 +123,11 @@ pub fn config() -> config.Config(Nil) {
         True ->
           html.picture([], [
             html.source([
-              attribute.srcset(resolved_src <> ".generated.avif"),
+              attribute.srcset(src <> ".generated.avif"),
               attribute.type_("image/avif"),
             ]),
             html.source([
-              attribute.srcset(resolved_src <> ".generated.webp"),
+              attribute.srcset(src <> ".generated.webp"),
               attribute.type_("image/webp"),
             ]),
             img_tag,
@@ -192,8 +169,6 @@ fn dict_to_attrs(
 }
 
 fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
-  let base_href = get_base_href()
-  let skip_href = rel_path(meta.path) <> "#main-content"
   let canonical_url = case meta.path {
     "/" -> site_url <> "/"
     p -> site_url <> p
@@ -249,9 +224,7 @@ fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
   }
 
   let speculation_json =
-    "{\"prerender\":[{\"where\":{\"href_matches\":\""
-    <> base_href
-    <> "*\"},\"eagerness\":\"moderate\"}]}"
+    "{\"prerender\":[{\"where\":{\"href_matches\":\"/*\"},\"eagerness\":\"moderate\"}]}"
 
   html.html([attribute.lang("en")], [
     html.head(
@@ -259,7 +232,6 @@ fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
       list.flatten([
         [
           html.meta([attribute.charset("utf-8")]),
-          html.base([attribute.href(base_href)]),
           html.meta([
             attribute.name("viewport"),
             attribute.content("width=device-width, initial-scale=1"),
@@ -295,23 +267,23 @@ fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
         [
           html.link([
             attribute.rel("icon"),
-            attribute.href("favicon.png"),
+            attribute.href("/favicon.png"),
             attribute.type_("image/png"),
             attribute.attribute("sizes", "128x128"),
           ]),
           html.link([
             attribute.rel("apple-touch-icon"),
-            attribute.href("favicon.png"),
+            attribute.href("/favicon.png"),
           ]),
           html.link([
             attribute.rel("stylesheet"),
-            attribute.href("style.css"),
+            attribute.href("/style.css"),
           ]),
           html.link([
             attribute.rel("alternate"),
             attribute.type_("application/rss+xml"),
             attribute.title(site_name),
-            attribute.href("feed.xml"),
+            attribute.href("/feed.xml"),
           ]),
           element.unsafe_raw_html(
             "",
@@ -338,7 +310,7 @@ fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
       [
         html.a(
           [
-            attribute.href(skip_href),
+            attribute.href("#main-content"),
             class(
               "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:bg-white focus:px-3 py-1.5 text-xs",
             ),
@@ -490,7 +462,7 @@ fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
     ),
     html.article([], [
       html.header([class("mb-16 max-w-2xl")], [
-        back_link("./", "All articles"),
+        back_link("/", "All articles"),
         html.h1(
           [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
           [text(p.title)],
@@ -500,7 +472,7 @@ fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
           html.span([attribute.aria_hidden(True)], [text("·")]),
           html.a(
             [
-              attribute.href("categories/" <> category_slug),
+              attribute.href("/categories/" <> category_slug),
               class("hover:text-neutral-900 hover:underline"),
             ],
             [text(category)],
@@ -562,7 +534,7 @@ fn post_pagination(
             Some(np) ->
               html.a(
                 [
-                  attribute.href("articles/" <> np.slug),
+                  attribute.href("/articles/" <> np.slug),
                   class("group flex flex-col gap-1 text-left"),
                 ],
                 [
@@ -581,7 +553,7 @@ fn post_pagination(
             Some(op) ->
               html.a(
                 [
-                  attribute.href("articles/" <> op.slug),
+                  attribute.href("/articles/" <> op.slug),
                   class("group flex flex-col gap-1 sm:text-right sm:items-end"),
                 ],
                 [
@@ -664,7 +636,7 @@ fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
             html.li([class("py-4 flex items-baseline justify-between gap-4")], [
               html.a(
                 [
-                  attribute.href("categories/" <> slug),
+                  attribute.href("/categories/" <> slug),
                   class("text-sm md:text-base font-medium hover:underline"),
                 ],
                 [text(cat)],
@@ -706,7 +678,7 @@ fn category_detail_page(
     ),
     html.div([], [
       html.header([class("mb-16 max-w-md")], [
-        back_link("categories", "All categories"),
+        back_link("/categories", "All categories"),
         html.h1(
           [class("text-2xl md:text-3xl font-semibold tracking-tight mb-2")],
           [text(category)],
@@ -740,7 +712,7 @@ pub fn not_found_page() -> Element(Nil) {
     ),
     html.div([], [
       html.header([class("mb-12 max-w-md")], [
-        back_link("./", "Back to home"),
+        back_link("/", "Back to home"),
         html.h1([class("text-2xl md:text-3xl font-semibold tracking-tight")], [
           text("404 Not Found"),
         ]),
@@ -749,15 +721,15 @@ pub fn not_found_page() -> Element(Nil) {
         html.figure([class("mb-8")], [
           html.picture([], [
             html.source([
-              attribute.srcset("404NotFound.png.generated.avif"),
+              attribute.srcset("/404NotFound.png.generated.avif"),
               attribute.type_("image/avif"),
             ]),
             html.source([
-              attribute.srcset("404NotFound.png.generated.webp"),
+              attribute.srcset("/404NotFound.png.generated.webp"),
               attribute.type_("image/webp"),
             ]),
             html.img([
-              attribute.src("404NotFound.png"),
+              attribute.src("/404NotFound.png"),
               attribute.alt("404 Not Found"),
               attribute.width(448),
               attribute.height(250),
@@ -827,7 +799,7 @@ fn post_list(posts: List(Post(Nil))) -> Element(Nil) {
       html.li([class("py-4 flex items-baseline justify-between gap-4")], [
         html.a(
           [
-            attribute.href("articles/" <> p.slug),
+            attribute.href("/articles/" <> p.slug),
             class("text-sm md:text-base font-medium hover:underline"),
           ],
           [text(p.title)],
@@ -855,14 +827,14 @@ fn article_section(year: String, posts: List(Post(Nil))) -> Element(Nil) {
         html.li([class("py-4 flex items-baseline justify-between gap-4")], [
           html.a(
             [
-              attribute.href("articles/" <> p.slug),
+              attribute.href("/articles/" <> p.slug),
               class("text-sm md:text-base font-medium hover:underline"),
             ],
             [text(p.title)],
           ),
           html.a(
             [
-              attribute.href("categories/" <> slug),
+              attribute.href("/categories/" <> slug),
               class("text-xs text-neutral-500 hover:text-neutral-900 shrink-0"),
             ],
             [text(cat)],
@@ -909,7 +881,7 @@ fn hero() -> Element(Nil) {
       text("Welcome to my journal. I write about my journey through "),
       html.a(
         [
-          attribute.href("categories/programming"),
+          attribute.href("/categories/programming"),
           class(
             "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
           ),
@@ -919,7 +891,7 @@ fn hero() -> Element(Nil) {
       text(", "),
       html.a(
         [
-          attribute.href("categories/design"),
+          attribute.href("/categories/design"),
           class(
             "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
           ),
@@ -929,7 +901,7 @@ fn hero() -> Element(Nil) {
       text(" & "),
       html.a(
         [
-          attribute.href("categories/art"),
+          attribute.href("/categories/art"),
           class(
             "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
           ),
@@ -947,7 +919,7 @@ fn header(current_path: String) -> Element(Nil) {
     [
       html.a(
         [
-          attribute.href("./"),
+          attribute.href("/"),
           ..case current_path == "/" {
             True -> [attribute.aria_current("page")]
             False -> []
@@ -958,9 +930,9 @@ fn header(current_path: String) -> Element(Nil) {
       ),
       html.nav([attribute.aria_label("Main navigation")], [
         html.ul([class("flex items-center gap-6 text-sm text-neutral-600")], [
-          nav_item("about", "About", current_path == "/about"),
+          nav_item("/about", "About", current_path == "/about"),
           nav_item(
-            "categories",
+            "/categories",
             "Categories",
             string.starts_with(current_path, "/categories"),
           ),
@@ -1018,7 +990,7 @@ fn footer() -> Element(Nil) {
           html.li([], [
             html.a(
               [
-                attribute.href("feed.xml"),
+                attribute.href("/feed.xml"),
                 class(
                   "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
                 ),
