@@ -12,7 +12,7 @@ Gleam + Lustre + blogatto + Tailwind CSS v4 で構築した静的ブログ・ポ
 | --- | --- | --- |
 | 言語 | **Gleam** (Erlang/BEAM) | 型安全な静的サイト生成・ビルド制御 |
 | UI | **Lustre** | コンポーネントベースの静的 HTML レンダリング |
-| SSG | **blogatto** | Djot 記事パース、ルーティング、RSS / サイトマップ生成、開発サーバー |
+| SSG | **blogatto** | Djot, Markdown 記事パース、ルーティング、RSS / サイトマップ生成、開発サーバー |
 | Styling | **Tailwind CSS v4** | ユーティリティファースト CSS と本番minify出力 |
 | 画像最適化 | **ImageMagick**  | AVIF / WebP フォーマットへの自動変換 |
 | 環境管理 | **Nix Flake** | 依存ツールのバージョン固定、開発シェル、単一コマンドビルド |
@@ -26,7 +26,7 @@ Gleam + Lustre + blogatto + Tailwind CSS v4 で構築した静的ブログ・ポ
 │   └── deploy.yml              # GitHub Pages 自動デプロイワークフロー
 ├── assets/                     # 静的アセット (ファビコン、404画像など) 
 ├── content/
-│   └── articles/               # Djot 記事と記事内画像
+│   └── articles/               # Djot, Markdown 記事と記事内画像
 ├── scripts/
 │   └── optimize-images.sh      # AVIF / WebP 自動変換スクリプト
 ├── src/
