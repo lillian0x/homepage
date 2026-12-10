@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
 @theme {
+  --color-paper: #faf9f6;          /* メイン背景（温かみのあるオフホワイト） */
+  --color-paper-sub: #f2f0eb;      /* コードブロック・テーブルヘッダ背景 */
+  --color-ink: #181816;            /* 見出し・主要テキスト（16.9:1） */
+  --color-ink-body: #292824;       /* 記事本文（14.1:1） */
+  --color-ink-muted: #5c5b55;      /* 日付・カテゴリ・フッター等の補足文（6.5:1） */
+  --color-line: #dcd9d0;           /* 区切り線・枠線 */
+  --color-line-strong: #a8a59c;    /* リンク下線・引用ボーダー */
+
   --animate-fade-in: fadeIn 250ms ease-out;
 
   @keyframes fadeIn {
@@ -15,12 +23,25 @@
       scroll-behavior: smooth;
     }
   }
+
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
   body {
     font-family: var(--font-serif);
   }
+
+  ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
   a:focus-visible,
-  button:focus-visible {
-    outline: 2px solid #171717; /* neutral-900 と同じ色 */
+  button:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
     border-radius: 2px;
   }
@@ -43,37 +64,37 @@
 
 /* blogatto が生成する記事本文（.prose-content）のタイポグラフィ */
 .prose-content p {
-  @apply text-sm md:text-base leading-relaxed text-neutral-800;
+  @apply text-sm md:text-base leading-relaxed text-ink-body;
 }
 
 .prose-content h2 {
-  @apply text-lg md:text-xl font-semibold tracking-tight text-neutral-900 pt-6;
+  @apply text-lg md:text-xl font-semibold tracking-tight text-ink pt-6;
 }
 
 .prose-content h3 {
-  @apply text-base md:text-lg font-semibold tracking-tight text-neutral-900 pt-4;
+  @apply text-base md:text-lg font-semibold tracking-tight text-ink pt-4;
 }
 
 .prose-content pre {
-  @apply my-6 p-4 rounded-md border border-neutral-200 bg-neutral-50 overflow-x-auto text-xs md:text-sm font-mono leading-relaxed text-neutral-800;
+  @apply my-6 p-4 rounded-md border border-line bg-paper-sub overflow-x-auto text-xs md:text-sm font-mono leading-relaxed text-ink-body;
 }
 
 .prose-content :not(pre) > code {
-  @apply px-1.5 py-0.5 rounded bg-neutral-100 text-xs font-mono text-neutral-800;
+  @apply px-1.5 py-0.5 rounded bg-paper-sub border border-line/60 text-xs font-mono text-ink;
 }
 
 .prose-content a {
-  @apply underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800;
+  @apply underline decoration-line-strong underline-offset-4 hover:decoration-ink;
 }
 
 .prose-content ul {
-  @apply list-disc pl-5 space-y-2 text-sm md:text-base text-neutral-800;
+  @apply list-disc pl-5 space-y-2 text-sm md:text-base leading-relaxed text-ink-body;
 }
 
 .prose-content ol {
-  @apply list-decimal pl-5 space-y-2 text-sm md:text-base text-neutral-800;
+  @apply list-decimal pl-5 space-y-2 text-sm md:text-base leading-relaxed text-ink-body;
 }
 
 .prose-content blockquote {
-  @apply border-l-2 border-neutral-300 pl-4 italic text-neutral-600;
+  @apply border-l-2 border-line-strong pl-4 italic text-ink-muted;
 }

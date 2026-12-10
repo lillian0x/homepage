@@ -46,7 +46,7 @@ pub fn config() -> config.Config(Nil) {
     |> post_config.p(fn(attrs, children) {
       html.p(
         [
-          class("text-sm md:text-base leading-relaxed text-neutral-800"),
+          class("text-sm md:text-base leading-relaxed text-ink-body"),
           ..dict_to_attrs(attrs)
         ],
         children,
@@ -68,7 +68,7 @@ pub fn config() -> config.Config(Nil) {
       html.pre(
         [
           class(
-            "my-6 p-4 rounded-md border border-neutral-200 bg-neutral-50 overflow-x-auto text-xs md:text-sm font-mono leading-relaxed text-neutral-800",
+            "my-6 p-4 rounded-md border border-line bg-paper-sub overflow-x-auto text-xs md:text-sm font-mono leading-relaxed text-ink-body",
           ),
           ..dict_to_attrs(attrs)
         ],
@@ -85,7 +85,7 @@ pub fn config() -> config.Config(Nil) {
           [
             attribute.href(href),
             class(
-              "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
+              "underline decoration-neutral-300 underline-offset-4 hover:decoration-ink",
             ),
           ],
           title_attrs,
@@ -304,7 +304,7 @@ fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
     html.body(
       [
         class(
-          "min-h-screen flex flex-col bg-white text-neutral-900 max-w-4xl mx-auto px-6 py-10 md:px-16 md:py-16 antialiased selection:bg-neutral-900 selection:text-white",
+          "min-h-screen flex flex-col bg-paper text-neutral-900 max-w-4xl mx-auto px-6 py-10 md:px-16 md:py-16 antialiased selection:bg-neutral-900 selection:text-paper",
         ),
       ],
       [
@@ -312,7 +312,7 @@ fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
           [
             attribute.href("#main-content"),
             class(
-              "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:bg-white focus:px-3 py-1.5 text-xs",
+              "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:bg-paper focus:px-3 py-1.5 text-xs",
             ),
           ],
           [text("Skip to main content")],
@@ -382,12 +382,9 @@ fn about_page() -> Element(Nil) {
           [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
           [text("About")],
         ),
-        html.p(
-          [class("text-sm md:text-base leading-relaxed text-neutral-600")],
-          [
-            text("A brief introduction to this site and myself."),
-          ],
-        ),
+        html.p([class("text-sm md:text-base leading-relaxed text-ink-muted")], [
+          text("A brief introduction to this site and myself."),
+        ]),
       ]),
       html.div([class("space-y-16")], [
         two_column_section(
@@ -395,7 +392,7 @@ fn about_page() -> Element(Nil) {
           html.div(
             [
               class(
-                "space-y-4 text-sm md:text-base leading-relaxed text-neutral-700",
+                "space-y-4 text-sm md:text-base leading-relaxed text-ink-body",
               ),
             ],
             [
@@ -414,7 +411,7 @@ fn about_page() -> Element(Nil) {
         ),
         two_column_section(
           "Links",
-          html.ul([class("divide-y divide-neutral-200")], [
+          html.ul([class("divide-y divide-line")], [
             link_item("GitHub", "https://github.com/lillian0x"),
             link_item("Codeberg", "https://codeberg.org/lillian0x"),
             link_item("Nostr", "https://nostx.io/lillian@amau.cc"),
@@ -467,13 +464,13 @@ fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
           [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
           [text(p.title)],
         ),
-        html.div([class("flex items-center gap-4 text-xs text-neutral-500")], [
+        html.div([class("flex items-center gap-4 text-xs text-ink-muted")], [
           html.time([attribute.datetime(date_str)], [text(date_str)]),
           html.span([attribute.aria_hidden(True)], [text("·")]),
           html.a(
             [
               attribute.href("/categories/" <> category_slug),
-              class("hover:text-neutral-900 hover:underline"),
+              class("hover:text-ink hover:underline"),
             ],
             [text(category)],
           ),
@@ -481,7 +478,7 @@ fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
       ]),
       html.div(
         [
-          class("border-t border-neutral-200 pt-8 max-w-2xl space-y-6"),
+          class("prose-content border-t border-line pt-8 max-w-2xl space-y-6"),
         ],
         p.contents,
       ),
@@ -526,7 +523,7 @@ fn post_pagination(
         [
           attribute.aria_label("Article pagination"),
           class(
-            "mt-16 pt-8 border-t border-neutral-200 max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-6",
+            "mt-16 pt-8 border-t border-line max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-6",
           ),
         ],
         [
@@ -539,7 +536,7 @@ fn post_pagination(
                   class("group flex flex-col gap-1 text-left"),
                 ],
                 [
-                  html.span([class("text-xs text-neutral-500")], [
+                  html.span([class("text-xs text-ink-muted")], [
                     html.span([attribute.aria_hidden(True)], [text("← ")]),
                     text("Newer"),
                     html.span([class("sr-only")], [text(" article: ")]),
@@ -563,7 +560,7 @@ fn post_pagination(
                   ),
                 ],
                 [
-                  html.span([class("text-xs text-neutral-500")], [
+                  html.span([class("text-xs text-ink-muted")], [
                     text("Older"),
                     html.span([class("sr-only")], [text(" article: ")]),
                     html.span([attribute.aria_hidden(True)], [text(" →")]),
@@ -626,17 +623,14 @@ fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
           [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
           [text("Categories")],
         ),
-        html.p(
-          [class("text-sm md:text-base leading-relaxed text-neutral-600")],
-          [
-            text("Browse articles by topic."),
-          ],
-        ),
+        html.p([class("text-sm md:text-base leading-relaxed text-ink-muted")], [
+          text("Browse articles by topic."),
+        ]),
       ]),
       two_column_section(
         "All Topics",
         html.ul(
-          [class("divide-y divide-neutral-200")],
+          [class("divide-y divide-line")],
           list.map(categories, fn(cat) {
             let count = list.count(posts, fn(p) { post_category(p) == cat })
             let slug = string.lowercase(cat)
@@ -649,7 +643,7 @@ fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
                 ],
                 [text(cat)],
               ),
-              html.span([class("text-xs text-neutral-500 shrink-0")], [
+              html.span([class("text-xs text-ink-muted shrink-0")], [
                 text(int.to_string(count) <> " articles"),
               ]),
             ])
@@ -691,16 +685,15 @@ fn category_detail_page(
           [class("text-2xl md:text-3xl font-semibold tracking-tight mb-2")],
           [text(category)],
         ),
-        html.p([class("text-sm text-neutral-500")], [
+        html.p([class("text-sm text-ink-muted")], [
           text(int.to_string(list.length(filtered)) <> " articles"),
         ]),
       ]),
       case filtered {
         [] ->
-          html.p(
-            [class("border-t border-neutral-200 pt-8 text-sm text-neutral-500")],
-            [text("No articles in this category yet.")],
-          )
+          html.p([class("border-t border-line pt-8 text-sm text-ink-muted")], [
+            text("No articles in this category yet."),
+          ])
         _ -> two_column_section("Articles", post_list(filtered))
       },
     ]),
@@ -746,19 +739,19 @@ pub fn not_found_page() -> Element(Nil) {
               class("w-full max-w-md mb-4"),
             ]),
           ]),
-          html.figcaption([class("text-xs text-neutral-500")], [
+          html.figcaption([class("text-xs text-ink-muted")], [
             text("Logo by "),
             external_link(
               "https://github.com/SAWARATSUKI/KawaiiLogos",
               "KawaiiLogos",
-              "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+              "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
             ),
           ]),
         ]),
         html.p(
           [
             class(
-              "text-sm md:text-base leading-relaxed text-neutral-600 max-w-md",
+              "text-sm md:text-base leading-relaxed text-ink-muted max-w-md",
             ),
           ],
           [
@@ -801,7 +794,7 @@ fn post_category(p: Post(Nil)) -> String {
 
 fn post_list(posts: List(Post(Nil))) -> Element(Nil) {
   html.ul(
-    [class("divide-y divide-neutral-200")],
+    [class("divide-y divide-line")],
     list.map(posts, fn(p) {
       let date_str = format_date(p.date)
       html.li([class("py-4 flex items-baseline justify-between gap-4")], [
@@ -815,7 +808,7 @@ fn post_list(posts: List(Post(Nil))) -> Element(Nil) {
         html.time(
           [
             attribute.datetime(date_str),
-            class("text-xs text-neutral-500 shrink-0"),
+            class("text-xs text-ink-muted shrink-0"),
           ],
           [text(date_str)],
         ),
@@ -828,7 +821,7 @@ fn article_section(year: String, posts: List(Post(Nil))) -> Element(Nil) {
   two_column_section(
     year,
     html.ul(
-      [class("divide-y divide-neutral-200")],
+      [class("divide-y divide-line")],
       list.map(posts, fn(p) {
         let cat = post_category(p)
         let slug = string.lowercase(cat)
@@ -843,7 +836,7 @@ fn article_section(year: String, posts: List(Post(Nil))) -> Element(Nil) {
           html.a(
             [
               attribute.href("/categories/" <> slug),
-              class("text-xs text-neutral-500 hover:text-neutral-900 shrink-0"),
+              class("text-xs text-ink-muted hover:text-ink shrink-0"),
             ],
             [text(cat)],
           ),
@@ -860,13 +853,13 @@ fn two_column_section(heading: String, content: Element(Nil)) -> Element(Nil) {
   html.section(
     [
       attribute.aria_labelledby(heading_id),
-      class("border-t border-neutral-200 pt-8 md:grid md:grid-cols-3 gap-6"),
+      class("border-t border-line pt-8 md:grid md:grid-cols-3 gap-6"),
     ],
     [
       html.h2(
         [
           attribute.id(heading_id),
-          class("text-sm font-medium text-neutral-900 mb-4 md:mb-0"),
+          class("text-sm font-medium text-ink mb-4 md:mb-0"),
         ],
         [text(heading)],
       ),
@@ -879,19 +872,17 @@ fn hero() -> Element(Nil) {
   html.section([class("mb-20 md:mb-24 max-w-md")], [
     html.h1(
       [
-        class(
-          "text-2xl md:text-3xl font-semibold tracking-tight text-neutral-900 mb-4",
-        ),
+        class("text-2xl md:text-3xl font-semibold tracking-tight text-ink mb-4"),
       ],
       [text("My corner of the internet")],
     ),
-    html.p([class("text-sm md:text-base leading-relaxed text-neutral-600")], [
+    html.p([class("text-sm md:text-base leading-relaxed text-ink-muted")], [
       text("Welcome to my journal. I write about my journey through "),
       html.a(
         [
           attribute.href("/categories/programming"),
           class(
-            "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
+            "underline decoration-neutral-300 underline-offset-4 hover:decoration-ink",
           ),
         ],
         [text("programming")],
@@ -901,7 +892,7 @@ fn hero() -> Element(Nil) {
         [
           attribute.href("/categories/design"),
           class(
-            "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
+            "underline decoration-neutral-300 underline-offset-4 hover:decoration-ink",
           ),
         ],
         [text("design")],
@@ -911,7 +902,7 @@ fn hero() -> Element(Nil) {
         [
           attribute.href("/categories/art"),
           class(
-            "underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-800",
+            "underline decoration-neutral-300 underline-offset-4 hover:decoration-ink",
           ),
         ],
         [text("generative art")],
@@ -937,7 +928,7 @@ fn header(current_path: String) -> Element(Nil) {
         [text(site_name)],
       ),
       html.nav([attribute.aria_label("Main navigation")], [
-        html.ul([class("flex items-center gap-6 text-sm text-neutral-600")], [
+        html.ul([class("flex items-center gap-6 text-sm text-ink-muted")], [
           nav_item("/about", "About", current_path == "/about"),
           nav_item(
             "/categories",
@@ -955,11 +946,11 @@ fn nav_item(href: String, label: String, is_current: Bool) -> Element(Nil) {
     True -> [
       attribute.href(href),
       attribute.aria_current("page"),
-      class("text-neutral-900 font-medium"),
+      class("text-ink font-medium"),
     ]
     False -> [
       attribute.href(href),
-      class("hover:text-neutral-900 transition-colors"),
+      class("hover:text-ink transition-colors"),
     ]
   }
   html.li([], [html.a(attrs, [text(label)])])
@@ -969,7 +960,7 @@ fn footer() -> Element(Nil) {
   html.footer(
     [
       class(
-        "mt-24 md:mt-32 pt-8 border-t border-neutral-200 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6 text-xs text-neutral-500 leading-relaxed",
+        "mt-24 md:mt-32 pt-8 border-t border-line flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6 text-xs text-ink-muted leading-relaxed",
       ),
     ],
     [
@@ -979,13 +970,13 @@ fn footer() -> Element(Nil) {
           external_link(
             "https://opensource.org/licenses/MIT",
             "MIT",
-            "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+            "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
           ),
           text(". Words and images are licensed under "),
           external_link(
             "https://creativecommons.org/licenses/by-sa/4.0/",
             "CC BY-SA 4.0",
-            "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+            "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
           ),
           text(
             ". Quoted images remain the copyright of their respective authors.",
@@ -1000,7 +991,7 @@ fn footer() -> Element(Nil) {
               [
                 attribute.href("/feed.xml"),
                 class(
-                  "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+                  "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
                 ),
               ],
               [text("RSS")],
@@ -1010,21 +1001,21 @@ fn footer() -> Element(Nil) {
             external_link(
               "https://github.com/lillian0x",
               "GitHub",
-              "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+              "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
             ),
           ]),
           html.li([], [
             external_link(
               "https://codeberg.org/lillian0x",
               "Codeberg",
-              "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+              "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
             ),
           ]),
           html.li([], [
             external_link(
               "https://nostx.io/lillian@amau.cc",
               "Nostr",
-              "underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-800",
+              "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
             ),
           ]),
         ]),
@@ -1040,7 +1031,7 @@ fn link_item(label: String, link_url: String) -> Element(Nil) {
       label,
       "text-sm md:text-base font-medium hover:underline",
     ),
-    html.span([class("text-xs text-neutral-500")], [text(link_url)]),
+    html.span([class("text-xs text-ink-muted")], [text(link_url)]),
   ])
 }
 
@@ -1068,7 +1059,7 @@ fn back_link(href: String, label: String) -> Element(Nil) {
     [
       attribute.href(href),
       class(
-        "inline-flex items-center gap-1.5 mb-6 text-xs text-neutral-500 hover:text-neutral-900",
+        "inline-flex items-center gap-1.5 mb-6 text-xs text-ink-muted hover:text-ink",
       ),
     ],
     [
