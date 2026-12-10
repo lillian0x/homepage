@@ -1,48 +1,35 @@
 import blogatto/config
 import blogatto/config/feed/rss
 import blogatto/config/post as post_config
+import blogatto/config/post/code
 import blogatto/config/robots
 import blogatto/config/sitemap
 import blogatto/post.{type Post}
 import gleam/dict
 import gleam/int
 import gleam/list
-import gleam/option.{type Option, None, Some}
-import gleam/order
-import gleam/result
+import gleam/option.{None, Some}
 import gleam/string
-import gleam/time/calendar
-import gleam/time/timestamp
 import lustre/attribute.{class}
 import lustre/element.{type Element, text}
 import lustre/element/html
-
-const site_url = "https://lillian0x.github.io/homepage"
-
-const site_name = "lillian"
-
-const site_description =
-  "My corner of the internet. Notes and experiments on programming, design, and generative art."
+import site/components.{
+  article_section, back_link, external_link, hero, link_class, link_item,
+  post_list, post_pagination, two_column_section,
+}
+import site/layout.{
+  PageMeta, document_shell, site_description, site_name, site_url,
+}
+import site/post as site_post
 
 const known_categories = ["Programming", "Design", "Art"]
-
-type PageMeta {
-  PageMeta(
-    title: String,
-    description: String,
-    path: String,
-    og_type: String,
-    image: Option(String),
-    noindex: Bool,
-    json_ld: Option(String),
-  )
-}
 
 pub fn config() -> config.Config(Nil) {
   let articles_cfg =
     post_config.default()
     |> post_config.path("./content/articles")
     |> post_config.route_prefix("articles")
+    |> post_config.syntax_highlighting(code.default())
     |> post_config.h2(fn(attrs, id, children) {
       html.h2([attribute.id(id), ..dict_to_attrs(attrs)], children)
     })
@@ -134,181 +121,18 @@ fn dict_to_attrs(
   |> list.map(fn(pair) { attribute.attribute(pair.0, pair.1) })
 }
 
-fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
-  let canonical_url = case meta.path {
-    "/" -> site_url <> "/"
-    p -> site_url <> p
-  }
-
-  let robots_meta = case meta.noindex {
-    True -> [
-      html.meta([
-        attribute.name("robots"),
-        attribute.content("noindex, nofollow"),
-      ]),
-    ]
-    False -> [
-      html.link([attribute.rel("canonical"), attribute.href(canonical_url)]),
-    ]
-  }
-
-  let og_image_meta = case meta.image {
-    Some(img_path) -> {
-      let full_img = case string.starts_with(img_path, "http") {
-        True -> img_path
-        False -> site_url <> img_path
-      }
-      [
-        html.meta([
-          attribute.attribute("property", "og:image"),
-          attribute.content(full_img),
-        ]),
-        html.meta([
-          attribute.name("twitter:card"),
-          attribute.content("summary_large_image"),
-        ]),
-      ]
-    }
-    None -> [
-      html.meta([
-        attribute.name("twitter:card"),
-        attribute.content("summary"),
-      ]),
-    ]
-  }
-
-  let json_ld_tag = case meta.json_ld {
-    Some(schema) -> [
-      element.unsafe_raw_html(
-        "",
-        "script",
-        [attribute.type_("application/ld+json")],
-        schema,
-      ),
-    ]
-    None -> []
-  }
-
-  let speculation_json =
-    "{\"prerender\":[{\"where\":{\"href_matches\":\"/*\"},\"eagerness\":\"moderate\"}]}"
-
-  html.html([attribute.lang("en")], [
-    html.head(
-      [],
-      list.flatten([
-        [
-          html.meta([attribute.charset("utf-8")]),
-          html.meta([
-            attribute.name("viewport"),
-            attribute.content("width=device-width, initial-scale=1"),
-          ]),
-          html.title([], meta.title),
-          html.meta([
-            attribute.name("description"),
-            attribute.content(meta.description),
-          ]),
-          html.meta([
-            attribute.attribute("property", "og:site_name"),
-            attribute.content(site_name),
-          ]),
-          html.meta([
-            attribute.attribute("property", "og:type"),
-            attribute.content(meta.og_type),
-          ]),
-          html.meta([
-            attribute.attribute("property", "og:title"),
-            attribute.content(meta.title),
-          ]),
-          html.meta([
-            attribute.attribute("property", "og:description"),
-            attribute.content(meta.description),
-          ]),
-          html.meta([
-            attribute.attribute("property", "og:url"),
-            attribute.content(canonical_url),
-          ]),
-        ],
-        robots_meta,
-        og_image_meta,
-        [
-          html.link([
-            attribute.rel("icon"),
-            attribute.href("/favicon.png"),
-            attribute.type_("image/png"),
-            attribute.attribute("sizes", "128x128"),
-          ]),
-          html.link([
-            attribute.rel("apple-touch-icon"),
-            attribute.href("/favicon.png"),
-          ]),
-          html.link([
-            attribute.rel("stylesheet"),
-            attribute.href("/style.css"),
-          ]),
-          html.link([
-            attribute.rel("alternate"),
-            attribute.type_("application/rss+xml"),
-            attribute.title(site_name),
-            attribute.href("/feed.xml"),
-          ]),
-          element.unsafe_raw_html(
-            "",
-            "script",
-            [attribute.type_("speculationrules")],
-            speculation_json,
-          ),
-          element.unsafe_raw_html(
-            "",
-            "script",
-            [],
-            "if(!('CSSViewTransitionRule' in window)&&'startViewTransition' in document){const go=async(u,push)=>{const r=await fetch(u);const t=r.headers.get('content-type')||'';if(!r.ok||!t.includes('text/html')){location.href=u;return;}const d=new DOMParser().parseFromString(await r.text(),'text/html');const m=d.querySelector('main'),h=d.querySelector('header');if(!m||!h){location.href=u;return;}document.startViewTransition(()=>{document.title=d.title;document.querySelector('main').replaceWith(m);document.querySelector('header').replaceWith(h);if(push){history.pushState(null,'',u);window.scrollTo(0,0);}const nm=document.querySelector('main');if(nm)nm.focus({preventScroll:true});});};document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a');if(!a||a.target==='_blank'||a.origin!==location.origin||a.pathname.endsWith('.xml')||a.pathname===location.pathname&&a.hash)return;e.preventDefault();go(a.href,true);});window.addEventListener('popstate',()=>go(location.href,false));}",
-          ),
-        ],
-        json_ld_tag,
-      ]),
-    ),
-    html.body(
-      [
-        class(
-          "min-h-screen flex flex-col bg-paper text-ink max-w-4xl mx-auto px-6 py-10 md:px-16 md:py-16 antialiased selection:bg-ink selection:text-paper",
-        ),
-      ],
-      [
-        html.a(
-          [
-            attribute.href("#main-content"),
-            class(
-              "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:bg-paper focus:px-3 py-1.5 text-xs",
-            ),
-          ],
-          [text("Skip to main content")],
-        ),
-        header(meta.path),
-        html.main(
-          [
-            attribute.id("main-content"),
-            attribute.tabindex(-1),
-            class("flex-1 focus:outline-none"),
-          ],
-          [content],
-        ),
-        footer(),
-      ],
-    ),
-  ])
-}
-
 fn home_page(posts: List(Post(Nil))) -> Element(Nil) {
-  let sorted = sort_posts(posts)
+  let sorted = site_post.sort_posts(posts)
 
   let years =
     sorted
-    |> list.map(post_year)
+    |> list.map(site_post.post_year)
     |> list.unique()
 
   let year_sections =
     list.map(years, fn(year) {
-      let year_posts = list.filter(sorted, fn(p) { post_year(p) == year })
+      let year_posts =
+        list.filter(sorted, fn(p) { site_post.post_year(p) == year })
       article_section(year, year_posts)
     })
 
@@ -343,7 +167,7 @@ fn about_page() -> Element(Nil) {
       json_ld: None,
     ),
     html.div([], [
-      html.header([class("mb-16 max-w-md")], [
+      html.div([class("mb-16 max-w-md")], [
         html.h1(
           [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
           [text("About")],
@@ -389,13 +213,13 @@ fn about_page() -> Element(Nil) {
 }
 
 fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
-  let category = post_category(p)
+  let category = site_post.post_category(p)
   let category_slug = string.lowercase(category)
-  let date_str = format_date(p.date)
+  let date_str = site_post.format_date(p.date)
   let page_path = "/articles/" <> p.slug
-  let description = post_description(p, category)
-  let cover_image = dict.get(p.extras, "image") |> option.from_result()
-  let #(newer_post, older_post) = adjacent_posts(p, all_posts)
+  let description = site_post.post_description(p, category, site_name)
+  let cover_image = p.featured_image
+  let #(newer_post, older_post) = site_post.adjacent_posts(p, all_posts)
 
   let schema =
     "{\"@context\":\"https://schema.org\",\"@type\":\"BlogPosting\",\"headline\":\""
@@ -424,7 +248,7 @@ fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
       json_ld: Some(schema),
     ),
     html.article([], [
-      html.header([class("mb-16 max-w-2xl")], [
+      html.div([class("mb-16 max-w-2xl")], [
         back_link("/", "All articles"),
         html.h1(
           [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
@@ -453,124 +277,10 @@ fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
   )
 }
 
-fn post_description(p: Post(Nil), category: String) -> String {
-  case dict.get(p.extras, "description") {
-    Ok(desc) if desc != "" -> desc
-    _ ->
-      case dict.get(p.extras, "excerpt") {
-        Ok(exc) if exc != "" -> exc
-        _ ->
-          p.title
-          <> " — an article on "
-          <> category
-          <> " by "
-          <> site_name
-          <> "."
-      }
-  }
-}
-
-fn json_escape(s: String) -> String {
-  s
-  |> string.replace("\\", "\\\\")
-  |> string.replace("\"", "\\\"")
-  |> string.replace("\n", " ")
-  |> string.replace("\r", "")
-}
-
-fn post_pagination(
-  newer: Option(Post(Nil)),
-  older: Option(Post(Nil)),
-) -> Element(Nil) {
-  case newer, older {
-    None, None -> element.none()
-    _, _ ->
-      html.nav(
-        [
-          attribute.aria_label("Article pagination"),
-          class(
-            "mt-16 pt-8 border-t border-line max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-6",
-          ),
-        ],
-        [
-          case newer {
-            Some(np) ->
-              html.a(
-                [
-                  attribute.href("/articles/" <> np.slug),
-                  attribute.rel("next"),
-                  class("group flex flex-col gap-1 text-left"),
-                ],
-                [
-                  html.span([class("text-xs text-ink-muted")], [
-                    html.span([attribute.aria_hidden(True)], [text("← ")]),
-                    text("Newer"),
-                    html.span([class("sr-only")], [text(" article: ")]),
-                  ]),
-                  html.span(
-                    [class("text-sm font-medium group-hover:underline")],
-                    [text(np.title)],
-                  ),
-                ],
-              )
-            None -> element.none()
-          },
-          case older {
-            Some(op) ->
-              html.a(
-                [
-                  attribute.href("/articles/" <> op.slug),
-                  attribute.rel("prev"),
-                  class(
-                    "group flex flex-col gap-1 sm:col-start-2 sm:text-right sm:items-end",
-                  ),
-                ],
-                [
-                  html.span([class("text-xs text-ink-muted")], [
-                    text("Older"),
-                    html.span([class("sr-only")], [text(" article: ")]),
-                    html.span([attribute.aria_hidden(True)], [text(" →")]),
-                  ]),
-                  html.span(
-                    [class("text-sm font-medium group-hover:underline")],
-                    [text(op.title)],
-                  ),
-                ],
-              )
-            None -> element.none()
-          },
-        ],
-      )
-  }
-}
-
-fn adjacent_posts(
-  current: Post(Nil),
-  all_posts: List(Post(Nil)),
-) -> #(Option(Post(Nil)), Option(Post(Nil))) {
-  let sorted = sort_posts(all_posts)
-  find_adjacent(sorted, current.slug, None)
-}
-
-fn find_adjacent(
-  posts: List(Post(Nil)),
-  target_slug: String,
-  prev: Option(Post(Nil)),
-) -> #(Option(Post(Nil)), Option(Post(Nil))) {
-  case posts {
-    [] -> #(None, None)
-    [head, ..tail] ->
-      case head.slug == target_slug {
-        True -> #(prev, list.first(tail) |> option.from_result())
-        False -> find_adjacent(tail, target_slug, Some(head))
-      }
-  }
-}
-
 fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
   let categories =
     posts
-    |> list.map(post_category)
+    |> list.map(site_post.post_category)
     |> list.unique()
 
   document_shell(
@@ -584,7 +294,7 @@ fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
       json_ld: None,
     ),
     html.div([], [
-      html.header([class("mb-16 max-w-md")], [
+      html.div([class("mb-16 max-w-md")], [
         html.h1(
           [class("text-2xl md:text-3xl font-semibold tracking-tight mb-3")],
           [text("Categories")],
@@ -598,7 +308,8 @@ fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
         html.ul(
           [class("divide-y divide-line")],
           list.map(categories, fn(cat) {
-            let count = list.count(posts, fn(p) { post_category(p) == cat })
+            let count =
+              list.count(posts, fn(p) { site_post.post_category(p) == cat })
             let slug = string.lowercase(cat)
 
             html.li([class("py-4 flex items-baseline justify-between gap-4")], [
@@ -627,8 +338,10 @@ fn category_detail_page(
   let slug = string.lowercase(category)
   let filtered =
     posts
-    |> list.filter(fn(p) { string.lowercase(post_category(p)) == slug })
-    |> sort_posts()
+    |> list.filter(fn(p) {
+      string.lowercase(site_post.post_category(p)) == slug
+    })
+    |> site_post.sort_posts()
 
   document_shell(
     PageMeta(
@@ -645,7 +358,7 @@ fn category_detail_page(
       json_ld: None,
     ),
     html.div([], [
-      html.header([class("mb-16 max-w-md")], [
+      html.div([class("mb-16 max-w-md")], [
         back_link("/categories", "All categories"),
         html.h1(
           [class("text-2xl md:text-3xl font-semibold tracking-tight mb-2")],
@@ -678,7 +391,7 @@ pub fn not_found_page() -> Element(Nil) {
       json_ld: None,
     ),
     html.div([], [
-      html.header([class("mb-12 max-w-md")], [
+      html.div([class("mb-12 max-w-md")], [
         back_link("/", "Back to home"),
         html.h1([class("text-2xl md:text-3xl font-semibold tracking-tight")], [
           text("404 Not Found"),
@@ -710,7 +423,7 @@ pub fn not_found_page() -> Element(Nil) {
             external_link(
               "https://github.com/SAWARATSUKI/KawaiiLogos",
               "KawaiiLogos",
-              "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
+              link_class,
             ),
           ]),
         ]),
@@ -731,306 +444,10 @@ pub fn not_found_page() -> Element(Nil) {
   )
 }
 
-// --- ヘルパー・UIコンポーネント ---
-
-fn sort_posts(posts: List(Post(Nil))) -> List(Post(Nil)) {
-  list.sort(posts, fn(a, b) {
-    order.break_tie(
-      timestamp.compare(b.date, a.date),
-      string.compare(b.slug, a.slug),
-    )
-  })
-}
-
-fn format_date(date: timestamp.Timestamp) -> String {
-  date
-  |> timestamp.to_rfc3339(calendar.utc_offset)
-  |> string.slice(0, 10)
-}
-
-fn post_year(p: Post(Nil)) -> String {
-  format_date(p.date)
-  |> string.slice(0, 4)
-}
-
-fn post_category(p: Post(Nil)) -> String {
-  dict.get(p.extras, "category")
-  |> result.unwrap("Uncategorized")
-}
-
-fn post_list(posts: List(Post(Nil))) -> Element(Nil) {
-  html.ul(
-    [class("divide-y divide-line")],
-    list.map(posts, fn(p) {
-      let date_str = format_date(p.date)
-      html.li([class("py-4 flex items-baseline justify-between gap-4")], [
-        html.a(
-          [
-            attribute.href("/articles/" <> p.slug),
-            class("text-sm md:text-base font-medium hover:underline"),
-          ],
-          [text(p.title)],
-        ),
-        html.time(
-          [
-            attribute.datetime(date_str),
-            class("text-xs text-ink-muted shrink-0"),
-          ],
-          [text(date_str)],
-        ),
-      ])
-    }),
-  )
-}
-
-fn article_section(year: String, posts: List(Post(Nil))) -> Element(Nil) {
-  two_column_section(
-    year,
-    html.ul(
-      [class("divide-y divide-line")],
-      list.map(posts, fn(p) {
-        let cat = post_category(p)
-        let slug = string.lowercase(cat)
-        html.li([class("py-4 flex items-baseline justify-between gap-4")], [
-          html.a(
-            [
-              attribute.href("/articles/" <> p.slug),
-              class("text-sm md:text-base font-medium hover:underline"),
-            ],
-            [text(p.title)],
-          ),
-          html.a(
-            [
-              attribute.href("/categories/" <> slug),
-              class("text-xs text-ink-muted hover:text-ink shrink-0"),
-            ],
-            [text(cat)],
-          ),
-        ])
-      }),
-    ),
-  )
-}
-
-fn two_column_section(heading: String, content: Element(Nil)) -> Element(Nil) {
-  let heading_id =
-    "section-" <> string.lowercase(string.replace(heading, " ", "-"))
-
-  html.section(
-    [
-      attribute.aria_labelledby(heading_id),
-      class("border-t border-line pt-8 md:grid md:grid-cols-3 gap-6"),
-    ],
-    [
-      html.h2(
-        [
-          attribute.id(heading_id),
-          class("text-sm font-medium text-ink mb-4 md:mb-0"),
-        ],
-        [text(heading)],
-      ),
-      html.div([class("md:col-span-2")], [content]),
-    ],
-  )
-}
-
-fn hero() -> Element(Nil) {
-  html.section([class("mb-20 md:mb-24 max-w-md")], [
-    html.h1(
-      [
-        class("text-2xl md:text-3xl font-semibold tracking-tight text-ink mb-4"),
-      ],
-      [text("My corner of the internet")],
-    ),
-    html.p([class("text-sm md:text-base leading-relaxed text-ink-muted")], [
-      text("Welcome to my journal. I write about my journey through "),
-      html.a(
-        [
-          attribute.href("/categories/programming"),
-          class(
-            "underline decoration-line-strong underline-offset-4 hover:decoration-ink",
-          ),
-        ],
-        [text("programming")],
-      ),
-      text(", "),
-      html.a(
-        [
-          attribute.href("/categories/design"),
-          class(
-            "underline decoration-line-strong underline-offset-4 hover:decoration-ink",
-          ),
-        ],
-        [text("design")],
-      ),
-      text(" & "),
-      html.a(
-        [
-          attribute.href("/categories/art"),
-          class(
-            "underline decoration-line-strong underline-offset-4 hover:decoration-ink",
-          ),
-        ],
-        [text("generative art")],
-      ),
-      text("."),
-    ]),
-  ])
-}
-
-fn header(current_path: String) -> Element(Nil) {
-  html.header(
-    [class("site-header flex items-center justify-between mb-20 md:mb-28")],
-    [
-      html.a(
-        [
-          attribute.href("/"),
-          ..case current_path == "/" {
-            True -> [attribute.aria_current("page")]
-            False -> []
-          }
-        ]
-          |> list.append([class("text-xl font-bold tracking-tighter")]),
-        [text(site_name)],
-      ),
-      html.nav([attribute.aria_label("Main navigation")], [
-        html.ul([class("flex items-center gap-6 text-sm text-ink-muted")], [
-          nav_item("/about", "About", current_path == "/about"),
-          nav_item(
-            "/categories",
-            "Categories",
-            string.starts_with(current_path, "/categories"),
-          ),
-        ]),
-      ]),
-    ],
-  )
-}
-
-fn nav_item(href: String, label: String, is_current: Bool) -> Element(Nil) {
-  let attrs = case is_current {
-    True -> [
-      attribute.href(href),
-      attribute.aria_current("page"),
-      class("text-ink font-medium"),
-    ]
-    False -> [
-      attribute.href(href),
-      class("hover:text-ink transition-colors"),
-    ]
-  }
-  html.li([], [html.a(attrs, [text(label)])])
-}
-
-fn footer() -> Element(Nil) {
-  html.footer(
-    [
-      class(
-        "mt-24 md:mt-32 pt-8 border-t border-line flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6 text-xs text-ink-muted leading-relaxed",
-      ),
-    ],
-    [
-      html.div([class("space-y-1 max-w-md")], [
-        html.p([], [
-          text("Code is licensed under "),
-          external_link(
-            "https://opensource.org/licenses/MIT",
-            "MIT",
-            "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
-          ),
-          text(". Words and images are licensed under "),
-          external_link(
-            "https://creativecommons.org/licenses/by-sa/4.0/",
-            "CC BY-SA 4.0",
-            "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
-          ),
-          text(
-            ". Quoted images remain the copyright of their respective authors.",
-          ),
-        ]),
-        html.p([], [text("\u{00A9} 2026 " <> site_name)]),
-      ]),
-      html.nav([attribute.aria_label("footer navigation")], [
-        html.ul([class("flex items-center gap-5 shrink-0")], [
-          html.li([], [
-            html.a(
-              [
-                attribute.href("/feed.xml"),
-                class(
-                  "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
-                ),
-              ],
-              [text("RSS")],
-            ),
-          ]),
-          html.li([], [
-            external_link(
-              "https://github.com/lillian0x",
-              "GitHub",
-              "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
-            ),
-          ]),
-          html.li([], [
-            external_link(
-              "https://codeberg.org/lillian0x",
-              "Codeberg",
-              "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
-            ),
-          ]),
-          html.li([], [
-            external_link(
-              "https://nostx.io/lillian@amau.cc",
-              "Nostr",
-              "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
-            ),
-          ]),
-        ]),
-      ]),
-    ],
-  )
-}
-
-fn link_item(label: String, link_url: String) -> Element(Nil) {
-  html.li([class("py-4 flex items-baseline justify-between gap-4")], [
-    external_link(
-      link_url,
-      label,
-      "text-sm md:text-base font-medium hover:underline",
-    ),
-    html.span([class("text-xs text-ink-muted")], [text(link_url)]),
-  ])
-}
-
-fn external_link(
-  link_url: String,
-  label: String,
-  class_name: String,
-) -> Element(Nil) {
-  html.a(
-    [
-      attribute.href(link_url),
-      attribute.target("_blank"),
-      attribute.rel("noopener noreferrer"),
-      class(class_name),
-    ],
-    [
-      text(label),
-      html.span([class("sr-only")], [text(", opens in a new tab")]),
-    ],
-  )
-}
-
-fn back_link(href: String, label: String) -> Element(Nil) {
-  html.a(
-    [
-      attribute.href(href),
-      class(
-        "inline-flex items-center gap-1.5 mb-6 text-xs text-ink-muted hover:text-ink",
-      ),
-    ],
-    [
-      html.span([attribute.aria_hidden(True)], [text("←")]),
-      text(label),
-    ],
-  )
+fn json_escape(s: String) -> String {
+  s
+  |> string.replace("\\", "\\\\")
+  |> string.replace("\"", "\\\"")
+  |> string.replace("\n", " ")
+  |> string.replace("\r", "")
 }
