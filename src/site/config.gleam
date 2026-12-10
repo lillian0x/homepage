@@ -43,37 +43,8 @@ pub fn config() -> config.Config(Nil) {
     post_config.default()
     |> post_config.path("./content/articles")
     |> post_config.route_prefix("articles")
-    |> post_config.p(fn(attrs, children) {
-      html.p(
-        [
-          class("text-sm md:text-base leading-relaxed text-ink-body"),
-          ..dict_to_attrs(attrs)
-        ],
-        children,
-      )
-    })
     |> post_config.h2(fn(attrs, id, children) {
-      html.h2(
-        [
-          attribute.id(id),
-          class(
-            "text-lg md:text-xl font-semibold tracking-tight text-neutral-900 pt-6",
-          ),
-          ..dict_to_attrs(attrs)
-        ],
-        children,
-      )
-    })
-    |> post_config.pre(fn(attrs, children) {
-      html.pre(
-        [
-          class(
-            "my-6 p-4 rounded-md border border-line bg-paper-sub overflow-x-auto text-xs md:text-sm font-mono leading-relaxed text-ink-body",
-          ),
-          ..dict_to_attrs(attrs)
-        ],
-        children,
-      )
+      html.h2([attribute.id(id), ..dict_to_attrs(attrs)], children)
     })
     |> post_config.a(fn(attrs, href, title, children) {
       let title_attrs = case title {
@@ -82,12 +53,7 @@ pub fn config() -> config.Config(Nil) {
       }
       html.a(
         list.flatten([
-          [
-            attribute.href(href),
-            class(
-              "underline decoration-neutral-300 underline-offset-4 hover:decoration-ink",
-            ),
-          ],
+          [attribute.href(href)],
           title_attrs,
           dict_to_attrs(attrs),
         ]),
@@ -304,7 +270,7 @@ fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
     html.body(
       [
         class(
-          "min-h-screen flex flex-col bg-paper text-neutral-900 max-w-4xl mx-auto px-6 py-10 md:px-16 md:py-16 antialiased selection:bg-neutral-900 selection:text-paper",
+          "min-h-screen flex flex-col bg-paper text-ink max-w-4xl mx-auto px-6 py-10 md:px-16 md:py-16 antialiased selection:bg-ink selection:text-paper",
         ),
       ],
       [
@@ -744,7 +710,7 @@ pub fn not_found_page() -> Element(Nil) {
             external_link(
               "https://github.com/SAWARATSUKI/KawaiiLogos",
               "KawaiiLogos",
-              "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
+              "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
             ),
           ]),
         ]),
@@ -882,7 +848,7 @@ fn hero() -> Element(Nil) {
         [
           attribute.href("/categories/programming"),
           class(
-            "underline decoration-neutral-300 underline-offset-4 hover:decoration-ink",
+            "underline decoration-line-strong underline-offset-4 hover:decoration-ink",
           ),
         ],
         [text("programming")],
@@ -892,7 +858,7 @@ fn hero() -> Element(Nil) {
         [
           attribute.href("/categories/design"),
           class(
-            "underline decoration-neutral-300 underline-offset-4 hover:decoration-ink",
+            "underline decoration-line-strong underline-offset-4 hover:decoration-ink",
           ),
         ],
         [text("design")],
@@ -902,7 +868,7 @@ fn hero() -> Element(Nil) {
         [
           attribute.href("/categories/art"),
           class(
-            "underline decoration-neutral-300 underline-offset-4 hover:decoration-ink",
+            "underline decoration-line-strong underline-offset-4 hover:decoration-ink",
           ),
         ],
         [text("generative art")],
@@ -970,13 +936,13 @@ fn footer() -> Element(Nil) {
           external_link(
             "https://opensource.org/licenses/MIT",
             "MIT",
-            "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
+            "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
           ),
           text(". Words and images are licensed under "),
           external_link(
             "https://creativecommons.org/licenses/by-sa/4.0/",
             "CC BY-SA 4.0",
-            "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
+            "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
           ),
           text(
             ". Quoted images remain the copyright of their respective authors.",
@@ -991,7 +957,7 @@ fn footer() -> Element(Nil) {
               [
                 attribute.href("/feed.xml"),
                 class(
-                  "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
+                  "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
                 ),
               ],
               [text("RSS")],
@@ -1001,21 +967,21 @@ fn footer() -> Element(Nil) {
             external_link(
               "https://github.com/lillian0x",
               "GitHub",
-              "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
+              "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
             ),
           ]),
           html.li([], [
             external_link(
               "https://codeberg.org/lillian0x",
               "Codeberg",
-              "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
+              "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
             ),
           ]),
           html.li([], [
             external_link(
               "https://nostx.io/lillian@amau.cc",
               "Nostr",
-              "underline decoration-neutral-300 underline-offset-4 hover:text-ink hover:decoration-ink",
+              "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink",
             ),
           ]),
         ]),
