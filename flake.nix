@@ -32,11 +32,20 @@
     treefmtEval = forAllSystems (system: treefmt-nix.lib.evalModule (pkgsFor system) ./treefmt.nix);
   in {
     formatter = forAllSystems (system: treefmtEval.${system}.config.build.wrapper);
-    checks = forAllSystems (system: {
+    checks = forAllSystems (system: let
+      pkgs = pkgsFor system;
+    in {
       pre-commit-check = git-hooks.lib.${system}.run {
         src = ./.;
         hooks = {
           deadnix.enable = true;
+          gleam = {
+            enable = true;
+            name = "gleam test";
+            entry = "${nixpkgs.lib.getExe pkgs.gleam} test";
+            files = "\\.gleam$";
+            pass_filenames = false;
+          };
           treefmt = {
             enable = true;
             package = treefmtEval.${system}.config.build.wrapper;
