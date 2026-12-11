@@ -45,7 +45,7 @@
             entry = "${nixpkgs.lib.getExe pkgs.gleam} test";
             files = "\\.gleam$";
             pass_filenames = false;
-            stages = ["pre-commit"];
+            stages = ["pre-push"];
           };
           treefmt = {
             enable = true;
