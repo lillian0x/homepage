@@ -26,7 +26,63 @@ pub type PageMeta {
 }
 
 const view_transition_script =
-  "if(!('CSSViewTransitionRule' in window)&&'startViewTransition' in document){const go=async(u,push)=>{const r=await fetch(u);const t=r.headers.get('content-type')||'';if(!r.ok||!t.includes('text/html')){location.href=u;return;}const d=new DOMParser().parseFromString(await r.text(),'text/html');const m=d.querySelector('main'),h=d.querySelector('header');if(!m||!h){location.href=u;return;}document.startViewTransition(()=>{document.title=d.title;document.querySelector('main').replaceWith(m);document.querySelector('header').replaceWith(h);if(push){history.pushState(null,'',u);window.scrollTo(0,0);}const nm=document.querySelector('main');if(nm)nm.focus({preventScroll:true});});};document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a');if(!a||a.target==='_blank'||a.origin!==location.origin||a.pathname.endsWith('.xml')||a.pathname===location.pathname&&a.hash)return;e.preventDefault();go(a.href,true);});window.addEventListener('popstate',()=>go(location.href,false));}"
+  "
+if (!('CSSViewTransitionRule' in window) && 'startViewTransition' in document) {
+  const navigate = async (url, pushHistory) => {
+    const res = await fetch(url);
+    const contentType = res.headers.get('content-type') || '';
+
+    if (!res.ok || !contentType.includes('text/html')) {
+      location.href = url;
+      return;
+    }
+
+    const html = await res.text();
+    const nextDoc = new DOMParser().parseFromString(html, 'text/html');
+    const nextMain = nextDoc.querySelector('main');
+    const nextHeader = nextDoc.querySelector('header');
+
+    if (!nextMain || !nextHeader) {
+      location.href = url;
+      return;
+    }
+
+    document.startViewTransition(() => {
+      document.title = nextDoc.title;
+      document.querySelector('header').replaceWith(nextHeader);
+      document.querySelector('main').replaceWith(nextMain);
+
+      if (pushHistory) {
+        history.pushState(null, '', url);
+        window.scrollTo(0, 0);
+      }
+
+      nextMain.focus({ preventScroll: true });
+    });
+  };
+
+  document.addEventListener('click', (e) => {
+    const hasModifier = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+    if (e.defaultPrevented || e.button !== 0 || hasModifier) return;
+
+    const link = e.target.closest('a');
+    if (!link) return;
+
+    const isExternal = link.target === '_blank' || link.origin !== location.origin;
+    const isFeed = link.pathname.endsWith('.xml');
+    const isSamePageHash = link.pathname === location.pathname && Boolean(link.hash);
+
+    if (isExternal || isFeed || isSamePageHash) return;
+
+    e.preventDefault();
+    navigate(link.href, true);
+  });
+
+  window.addEventListener('popstate', () => {
+    navigate(location.href, false);
+  });
+}
+"
 
 const speculation_json =
   "{\"prerender\":[{\"where\":{\"href_matches\":\"/*\"},\"eagerness\":\"moderate\"}]}"
