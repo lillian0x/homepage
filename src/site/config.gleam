@@ -6,7 +6,6 @@ import blogatto/config/robots
 import blogatto/config/sitemap
 import blogatto/post.{type Post}
 import gleam/dict
-import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
@@ -21,8 +20,6 @@ import site/layout.{
   PageMeta, document_shell, site_description, site_name, site_url,
 }
 import site/post as site_post
-
-const known_categories = ["Programming", "Design", "Art"]
 
 pub fn config() -> config.Config(Nil) {
   let articles_cfg =
@@ -90,27 +87,19 @@ pub fn config() -> config.Config(Nil) {
     })
     |> post_config.template(fn(p, all_posts) { article_page(p, all_posts) })
 
-  let base_cfg =
-    config.new(site_url)
-    |> config.output_dir("./dist")
-    |> config.static_dir("./assets")
-    |> config.post(articles_cfg)
-    |> config.route("/", home_page)
-    |> config.route("/about", fn(_) { about_page() })
-    |> config.route("/categories", categories_page)
-    |> config.rss_feed(
-      rss.new(site_name, site_url, site_description)
-      |> rss.output("feed.xml"),
-    )
-    |> config.sitemap(sitemap.new("/sitemap.xml"))
-    |> config.robots(robots.new(site_url <> "/sitemap.xml"))
-
-  list.fold(known_categories, base_cfg, fn(acc, cat) {
-    let slug = string.lowercase(cat)
-    config.route(acc, "/categories/" <> slug, fn(posts) {
-      category_detail_page(cat, posts)
-    })
-  })
+  config.new(site_url)
+  |> config.output_dir("./dist")
+  |> config.static_dir("./assets")
+  |> config.post(articles_cfg)
+  |> config.route("/", home_page)
+  |> config.route("/about", fn(_) { about_page() })
+  |> config.route("/categories", categories_page)
+  |> config.rss_feed(
+    rss.new(site_name, site_url, site_description)
+    |> rss.output("feed.xml"),
+  )
+  |> config.sitemap(sitemap.new("/sitemap.xml"))
+  |> config.robots(robots.new(site_url <> "/sitemap.xml"))
 }
 
 fn dict_to_attrs(
@@ -259,7 +248,7 @@ fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
           html.span([attribute.aria_hidden(True)], [text("·")]),
           html.a(
             [
-              attribute.href("/categories/" <> category_slug),
+              attribute.href("/categories#" <> category_slug),
               class("hover:text-ink hover:underline"),
             ],
             [text(category)],
@@ -278,10 +267,19 @@ fn article_page(p: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
 }
 
 fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
+  let sorted = site_post.sort_posts(posts)
   let categories =
-    posts
+    sorted
     |> list.map(site_post.post_category)
     |> list.unique()
+    |> list.sort(string.compare)
+
+  let category_sections =
+    list.map(categories, fn(cat) {
+      let cat_posts =
+        list.filter(sorted, fn(p) { site_post.post_category(p) == cat })
+      two_column_section(cat, post_list(cat_posts))
+    })
 
   document_shell(
     PageMeta(
@@ -303,77 +301,12 @@ fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
           text("Browse articles by topic."),
         ]),
       ]),
-      two_column_section(
-        "All Topics",
-        html.ul(
-          [class("divide-y divide-line")],
-          list.map(categories, fn(cat) {
-            let count =
-              list.count(posts, fn(p) { site_post.post_category(p) == cat })
-            let slug = string.lowercase(cat)
-
-            html.li([class("py-4 flex items-baseline justify-between gap-4")], [
-              html.a(
-                [
-                  attribute.href("/categories/" <> slug),
-                  class("text-sm md:text-base font-medium hover:underline"),
-                ],
-                [text(cat)],
-              ),
-              html.span([class("text-xs text-ink-muted shrink-0")], [
-                text(int.to_string(count) <> " articles"),
-              ]),
-            ])
-          }),
-        ),
-      ),
-    ]),
-  )
-}
-
-fn category_detail_page(
-  category: String,
-  posts: List(Post(Nil)),
-) -> Element(Nil) {
-  let slug = string.lowercase(category)
-  let filtered =
-    posts
-    |> list.filter(fn(p) {
-      string.lowercase(site_post.post_category(p)) == slug
-    })
-    |> site_post.sort_posts()
-
-  document_shell(
-    PageMeta(
-      title: category <> " | " <> site_name,
-      description: "Articles filed under "
-        <> category
-        <> " on "
-        <> site_name
-        <> ".",
-      path: "/categories/" <> slug,
-      og_type: "website",
-      image: None,
-      noindex: False,
-      json_ld: None,
-    ),
-    html.div([], [
-      html.div([class("mb-16 max-w-md")], [
-        back_link("/categories", "All categories"),
-        html.h1(
-          [class("text-2xl md:text-3xl font-semibold tracking-tight mb-2")],
-          [text(category)],
-        ),
-        html.p([class("text-sm text-ink-muted")], [
-          text(int.to_string(list.length(filtered)) <> " articles"),
-        ]),
-      ]),
-      case filtered {
+      case category_sections {
         [] ->
           html.p([class("border-t border-line pt-8 text-sm text-ink-muted")], [
-            text("No articles in this category yet."),
+            text("No articles yet."),
           ])
-        _ -> two_column_section("Articles", post_list(filtered))
+        _ -> html.div([class("space-y-16")], category_sections)
       },
     ]),
   )

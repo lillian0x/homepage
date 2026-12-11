@@ -20,15 +20,15 @@ pub fn hero() -> Element(Nil) {
     ),
     html.p([class("text-sm md:text-base leading-relaxed text-ink-muted")], [
       text("Welcome to my journal. I write about my journey through "),
-      html.a([attribute.href("/categories/programming"), class(link_class)], [
+      html.a([attribute.href("/categories#programming"), class(link_class)], [
         text("programming"),
       ]),
       text(", "),
-      html.a([attribute.href("/categories/design"), class(link_class)], [
+      html.a([attribute.href("/categories#design"), class(link_class)], [
         text("design"),
       ]),
       text(" & "),
-      html.a([attribute.href("/categories/art"), class(link_class)], [
+      html.a([attribute.href("/categories#art"), class(link_class)], [
         text("generative art"),
       ]),
       text("."),
@@ -104,7 +104,7 @@ pub fn article_section(year: String, posts: List(Post(Nil))) -> Element(Nil) {
           ),
           html.a(
             [
-              attribute.href("/categories/" <> slug),
+              attribute.href("/categories#" <> slug),
               class("text-xs text-ink-muted hover:text-ink shrink-0"),
             ],
             [text(cat)],

@@ -205,11 +205,7 @@ fn header(current_path: String) -> Element(Nil) {
       html.nav([attribute.aria_label("Main navigation")], [
         html.ul([class("flex items-center gap-6 text-sm text-ink-muted")], [
           nav_item("/about", "About", current_path == "/about"),
-          nav_item(
-            "/categories",
-            "Categories",
-            string.starts_with(current_path, "/categories"),
-          ),
+          nav_item("/categories", "Categories", current_path == "/categories"),
         ]),
       ]),
     ],
