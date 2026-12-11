@@ -1,10 +1,9 @@
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/string
-import lustre/attribute.{class}
-import lustre/element.{type Element, text}
+import lustre/attribute
+import lustre/element.{type Element}
 import lustre/element/html
-import site/components.{external_link, link_class}
 
 pub const site_url = "https://amau.cc"
 
@@ -13,34 +12,50 @@ pub const site_name = "lillian"
 pub const site_description =
   "My corner of the internet. Notes and experiments on programming, design, and generative art."
 
+pub const link_class =
+  "underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink"
+
+/// 検索エンジンへのインデックス許可ポリシー（Bool の代わりにカスタム型で表現）。
+pub type Indexing {
+  Indexable
+  NoIndex
+}
+
+/// ページの種別ごとに必要な追加メタデータを型レベルで分離する。
+pub type PageKind {
+  StandardPage
+  ArticlePage(json_ld: String)
+}
+
 pub type PageMeta {
   PageMeta(
     title: String,
     description: String,
     path: String,
-    og_type: String,
     image: Option(String),
-    noindex: Bool,
-    json_ld: Option(String),
+    indexing: Indexing,
+    kind: PageKind,
   )
 }
 
+// ブラウザがネイティブの Cross-Document View Transitions（@view-transition）に
+// 対応している場合は重複アニメーションを防ぐため JS 側のインターセプトをスキップする。
 const view_transition_script =
   "
 if (!('CSSViewTransitionRule' in window) && 'startViewTransition' in document) {
   const navigate = async (url, pushHistory) => {
-    const res = await fetch(url);
-    const contentType = res.headers.get('content-type') || '';
+    const response = await fetch(url);
+    const contentType = response.headers.get('content-type') || '';
 
-    if (!res.ok || !contentType.includes('text/html')) {
+    if (!response.ok || !contentType.includes('text/html')) {
       location.href = url;
       return;
     }
 
-    const html = await res.text();
-    const nextDoc = new DOMParser().parseFromString(html, 'text/html');
-    const nextMain = nextDoc.querySelector('main');
-    const nextHeader = nextDoc.querySelector('header');
+    const htmlText = await response.text();
+    const nextDocument = new DOMParser().parseFromString(htmlText, 'text/html');
+    const nextMain = nextDocument.querySelector('main');
+    const nextHeader = nextDocument.querySelector('header');
 
     if (!nextMain || !nextHeader) {
       location.href = url;
@@ -48,7 +63,7 @@ if (!('CSSViewTransitionRule' in window) && 'startViewTransition' in document) {
     }
 
     document.startViewTransition(() => {
-      document.title = nextDoc.title;
+      document.title = nextDocument.title;
       document.querySelector('header').replaceWith(nextHeader);
       document.querySelector('main').replaceWith(nextMain);
 
@@ -61,11 +76,11 @@ if (!('CSSViewTransitionRule' in window) && 'startViewTransition' in document) {
     });
   };
 
-  document.addEventListener('click', (e) => {
-    const hasModifier = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
-    if (e.defaultPrevented || e.button !== 0 || hasModifier) return;
+  document.addEventListener('click', (event) => {
+    const hasModifier = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (event.defaultPrevented || event.button !== 0 || hasModifier) return;
 
-    const link = e.target.closest('a');
+    const link = event.target.closest('a');
     if (!link) return;
 
     const isExternal = link.target === '_blank' || link.origin !== location.origin;
@@ -74,7 +89,7 @@ if (!('CSSViewTransitionRule' in window) && 'startViewTransition' in document) {
 
     if (isExternal || isFeed || isSamePageHash) return;
 
-    e.preventDefault();
+    event.preventDefault();
     navigate(link.href, true);
   });
 
@@ -90,31 +105,36 @@ const speculation_json =
 pub fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
   let canonical_url = case meta.path {
     "/" -> site_url <> "/"
-    p -> site_url <> p
+    path -> site_url <> path
   }
 
-  let robots_meta = case meta.noindex {
-    True -> [
+  let og_type = case meta.kind {
+    StandardPage -> "website"
+    ArticlePage(_) -> "article"
+  }
+
+  let robots_meta = case meta.indexing {
+    NoIndex -> [
       html.meta([
         attribute.name("robots"),
         attribute.content("noindex, nofollow"),
       ]),
     ]
-    False -> [
+    Indexable -> [
       html.link([attribute.rel("canonical"), attribute.href(canonical_url)]),
     ]
   }
 
   let og_image_meta = case meta.image {
-    Some(img_path) -> {
-      let full_img = case string.starts_with(img_path, "http") {
-        True -> img_path
-        False -> site_url <> img_path
+    Some(image_path) -> {
+      let full_image_url = case string.starts_with(image_path, "http") {
+        True -> image_path
+        False -> site_url <> image_path
       }
       [
         html.meta([
           attribute.attribute("property", "og:image"),
-          attribute.content(full_img),
+          attribute.content(full_image_url),
         ]),
         html.meta([
           attribute.name("twitter:card"),
@@ -130,8 +150,8 @@ pub fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
     ]
   }
 
-  let json_ld_tag = case meta.json_ld {
-    Some(schema) -> [
+  let json_ld_tag = case meta.kind {
+    ArticlePage(schema) -> [
       element.unsafe_raw_html(
         "",
         "script",
@@ -139,7 +159,7 @@ pub fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
         schema,
       ),
     ]
-    None -> []
+    StandardPage -> []
   }
 
   html.html([attribute.lang("en")], [
@@ -163,7 +183,7 @@ pub fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
           ]),
           html.meta([
             attribute.attribute("property", "og:type"),
-            attribute.content(meta.og_type),
+            attribute.content(og_type),
           ]),
           html.meta([
             attribute.attribute("property", "og:title"),
@@ -214,7 +234,7 @@ pub fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
     ),
     html.body(
       [
-        class(
+        attribute.class(
           "min-h-screen flex flex-col bg-paper text-ink max-w-4xl mx-auto px-6 py-10 md:px-16 md:py-16 antialiased selection:bg-ink selection:text-paper",
         ),
       ],
@@ -222,18 +242,18 @@ pub fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
         html.a(
           [
             attribute.href("#main-content"),
-            class(
+            attribute.class(
               "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:bg-paper focus:px-3 py-1.5 text-xs",
             ),
           ],
-          [text("Skip to main content")],
+          [element.text("Skip to main content")],
         ),
         header(meta.path),
         html.main(
           [
             attribute.id("main-content"),
             attribute.tabindex(-1),
-            class("flex-1 focus:outline-none"),
+            attribute.class("flex-1 focus:outline-none"),
           ],
           [content],
         ),
@@ -243,9 +263,35 @@ pub fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
   ])
 }
 
+/// 新しいタブで開く外部リンク（スクリーンリーダー用の補足テキスト付き）。
+pub fn external_link(
+  link_url: String,
+  label: String,
+  class_name: String,
+) -> Element(Nil) {
+  html.a(
+    [
+      attribute.href(link_url),
+      attribute.target("_blank"),
+      attribute.rel("noopener noreferrer"),
+      attribute.class(class_name),
+    ],
+    [
+      element.text(label),
+      html.span([attribute.class("sr-only")], [
+        element.text(", opens in a new tab"),
+      ]),
+    ],
+  )
+}
+
 fn header(current_path: String) -> Element(Nil) {
   html.header(
-    [class("site-header flex items-center justify-between mb-20 md:mb-28")],
+    [
+      attribute.class(
+        "site-header flex items-center justify-between mb-20 md:mb-28",
+      ),
+    ],
     [
       html.a(
         [
@@ -255,67 +301,70 @@ fn header(current_path: String) -> Element(Nil) {
             False -> []
           }
         ]
-          |> list.append([class("text-xl font-bold tracking-tighter")]),
-        [text(site_name)],
+          |> list.append([attribute.class("text-xl font-bold tracking-tighter")]),
+        [element.text(site_name)],
       ),
       html.nav([attribute.aria_label("Main navigation")], [
-        html.ul([class("flex items-center gap-6 text-sm text-ink-muted")], [
-          nav_item("/about", "About", current_path == "/about"),
-          nav_item("/categories", "Categories", current_path == "/categories"),
-        ]),
+        html.ul(
+          [attribute.class("flex items-center gap-6 text-sm text-ink-muted")],
+          [
+            nav_item("/about", "About", current_path == "/about"),
+            nav_item("/categories", "Categories", current_path == "/categories"),
+          ],
+        ),
       ]),
     ],
   )
 }
 
 fn nav_item(href: String, label: String, is_current: Bool) -> Element(Nil) {
-  let attrs = case is_current {
+  let attributes = case is_current {
     True -> [
       attribute.href(href),
       attribute.aria_current("page"),
-      class("text-ink font-medium"),
+      attribute.class("text-ink font-medium"),
     ]
     False -> [
       attribute.href(href),
-      class("hover:text-ink transition-colors"),
+      attribute.class("hover:text-ink transition-colors"),
     ]
   }
-  html.li([], [html.a(attrs, [text(label)])])
+  html.li([], [html.a(attributes, [element.text(label)])])
 }
 
 fn footer() -> Element(Nil) {
   html.footer(
     [
-      class(
+      attribute.class(
         "mt-24 md:mt-32 pt-8 border-t border-line flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6 text-xs text-ink-muted leading-relaxed",
       ),
     ],
     [
-      html.div([class("space-y-1 max-w-md")], [
+      html.div([attribute.class("space-y-1 max-w-md")], [
         html.p([], [
-          text("Code is licensed under "),
+          element.text("Code is licensed under "),
           external_link(
             "https://opensource.org/licenses/MIT",
             "MIT",
             link_class,
           ),
-          text(". Words and images are licensed under "),
+          element.text(". Words and images are licensed under "),
           external_link(
             "https://creativecommons.org/licenses/by-sa/4.0/",
             "CC BY-SA 4.0",
             link_class,
           ),
-          text(
+          element.text(
             ". Quoted images remain the copyright of their respective authors.",
           ),
         ]),
-        html.p([], [text("\u{00A9} 2026 " <> site_name)]),
+        html.p([], [element.text("\u{00A9} 2026 " <> site_name)]),
       ]),
       html.nav([attribute.aria_label("footer navigation")], [
-        html.ul([class("flex items-center gap-5 shrink-0")], [
+        html.ul([attribute.class("flex items-center gap-5 shrink-0")], [
           html.li([], [
-            html.a([attribute.href("/feed.xml"), class(link_class)], [
-              text("RSS"),
+            html.a([attribute.href("/feed.xml"), attribute.class(link_class)], [
+              element.text("RSS"),
             ]),
           ]),
           html.li([], [
