@@ -92,7 +92,7 @@ pub fn config() -> config.Config(Nil) {
   |> config.static_dir("./assets")
   |> config.post(articles_cfg)
   |> config.route("/", home_page)
-  |> config.route("/about", fn(_) { about_page() })
+  |> config.route("/about", about_page)
   |> config.route("/categories", categories_page)
   |> config.rss_feed(
     rss.new(site_name, site_url, site_description)
@@ -142,7 +142,7 @@ fn home_page(posts: List(Post(Nil))) -> Element(Nil) {
   )
 }
 
-fn about_page() -> Element(Nil) {
+fn about_page(_posts: List(Post(Nil))) -> Element(Nil) {
   document_shell(
     PageMeta(
       title: "About | " <> site_name,
