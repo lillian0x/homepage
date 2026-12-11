@@ -23,3 +23,6 @@ jobs:
 
       - name: Check Gleam compilation
         run: nix develop --command gleam check
+
+      - name: Run Gleam tests
+        run: nix develop --command gleam test
