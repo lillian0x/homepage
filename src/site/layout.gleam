@@ -313,7 +313,7 @@ fn header(current_path: String) -> Element(Nil) {
         html.ul(
           [attribute.class("flex items-center gap-6 text-sm text-ink-muted")],
           [
-            nav_item("/about", "About", current_path == "/about"),
+            nav_item("/articles", "Articles", current_path == "/articles"),
             nav_item("/categories", "Categories", current_path == "/categories"),
           ],
         ),

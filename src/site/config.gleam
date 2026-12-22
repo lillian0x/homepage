@@ -49,7 +49,7 @@ pub fn config() -> config.Config(Nil) {
   |> config.static_dir("./assets")
   |> config.post(articles_config)
   |> config.route("/", home_page)
-  |> config.route("/about", about_page)
+  |> config.route("/articles", articles_page)
   |> config.route("/categories", categories_page)
   |> config.rss_feed(
     rss.new(site_name, site_url, site_description)
@@ -122,15 +122,7 @@ fn dict_to_attributes(
 
 // --- 各ページ定義 ---
 
-fn home_page(posts: List(Post(Nil))) -> Element(Nil) {
-  let grouped_posts = site_post.group_posts_by_year(posts)
-
-  let year_sections =
-    list.map(grouped_posts, fn(group) {
-      let #(year, year_posts) = group
-      article_year_section(year, year_posts)
-    })
-
+fn home_page(_posts: List(Post(Nil))) -> Element(Nil) {
   document_shell(
     PageMeta(
       title: site_name,
@@ -142,19 +134,27 @@ fn home_page(posts: List(Post(Nil))) -> Element(Nil) {
     ),
     html.div([], [
       hero_section(),
-      html.div([attribute.class("space-y-16")], year_sections),
+      html.div([attribute.class("prose-content")], [
+        html.h2([], [element.text("Work")]),
+      ]),
     ]),
   )
 }
 
-fn about_page(_posts: List(Post(Nil))) -> Element(Nil) {
+fn articles_page(posts: List(Post(Nil))) -> Element(Nil) {
+  let grouped_posts = site_post.group_posts_by_year(posts)
+
+  let year_sections =
+    list.map(grouped_posts, fn(group) {
+      let #(year, year_posts) = group
+      article_year_section(year, year_posts)
+    })
+
   document_shell(
     PageMeta(
-      title: "About | " <> site_name,
-      description: "About "
-        <> site_name
-        <> " — notes and experiments on programming, design, and generative art.",
-      path: "/about",
+      title: "Articles | " <> site_name,
+      description: "All articles and notes published on " <> site_name <> ".",
+      path: "/articles",
       image: None,
       indexing: Indexable,
       kind: StandardPage,
@@ -167,49 +167,19 @@ fn about_page(_posts: List(Post(Nil))) -> Element(Nil) {
               "text-2xl md:text-3xl font-semibold tracking-tight mb-3",
             ),
           ],
-          [element.text("About")],
+          [element.text("Articles")],
         ),
         html.p(
           [
             attribute.class(
               "text-sm md:text-base leading-relaxed text-ink-muted",
             ),
+            attribute.lang("en"),
           ],
-          [element.text("A brief introduction to this site and myself.")],
+          [element.text("Notes and experiments sorted by year.")],
         ),
       ]),
-      html.div([attribute.class("space-y-16")], [
-        two_column_section(
-          "Profile",
-          html.div(
-            [
-              attribute.class(
-                "space-y-4 text-sm md:text-base leading-relaxed text-ink-body",
-              ),
-            ],
-            [
-              html.p([], [
-                element.text(
-                  "I write notes and experiments on programming, design, and generative art.",
-                ),
-              ]),
-              html.p([], [
-                element.text(
-                  "Built with Gleam, Lustre, and Tailwind CSS for a quiet and readable personal web presence.",
-                ),
-              ]),
-            ],
-          ),
-        ),
-        two_column_section(
-          "Links",
-          html.ul([attribute.class("divide-y divide-line")], [
-            link_item("GitHub", "https://github.com/lillian0x"),
-            link_item("Codeberg", "https://codeberg.org/lillian0x"),
-            link_item("Nostr", "https://nostx.io/lillian@amau.cc"),
-          ]),
-        ),
-      ]),
+      html.div([attribute.class("space-y-16")], year_sections),
     ]),
   )
 }
@@ -249,7 +219,7 @@ fn article_page(post: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
     ),
     html.article([], [
       html.div([attribute.class("mb-16 max-w-2xl")], [
-        back_link("/", "All articles"),
+        back_link("/articles", "All articles"),
         html.h1(
           [
             attribute.class(
