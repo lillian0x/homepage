@@ -162,7 +162,7 @@ pub fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
     StandardPage -> []
   }
 
-  html.html([attribute.lang("en")], [
+  html.html([attribute.lang("ja")], [
     html.head(
       [],
       list.flatten([
@@ -196,6 +196,10 @@ pub fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
           html.meta([
             attribute.attribute("property", "og:url"),
             attribute.content(canonical_url),
+          ]),
+          html.meta([
+            attribute.attribute("property", "og:locale"),
+            attribute.content("ja_JP"),
           ]),
         ],
         robots_meta,
@@ -245,6 +249,7 @@ pub fn document_shell(meta: PageMeta, content: Element(Nil)) -> Element(Nil) {
             attribute.class(
               "sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:bg-paper focus:px-3 py-1.5 text-xs",
             ),
+            attribute.lang("en"),
           ],
           [element.text("Skip to main content")],
         ),
@@ -278,7 +283,7 @@ pub fn external_link(
     ],
     [
       element.text(label),
-      html.span([attribute.class("sr-only")], [
+      html.span([attribute.class("sr-only"), attribute.lang("en")], [
         element.text(", opens in a new tab"),
       ]),
     ],
@@ -304,7 +309,7 @@ fn header(current_path: String) -> Element(Nil) {
           |> list.append([attribute.class("text-xl font-bold tracking-tighter")]),
         [element.text(site_name)],
       ),
-      html.nav([attribute.aria_label("Main navigation")], [
+      html.nav([attribute.aria_label("Main navigation"), attribute.lang("en")], [
         html.ul(
           [attribute.class("flex items-center gap-6 text-sm text-ink-muted")],
           [
@@ -338,6 +343,7 @@ fn footer() -> Element(Nil) {
       attribute.class(
         "mt-24 md:mt-32 pt-8 border-t border-line flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6 text-xs text-ink-muted leading-relaxed",
       ),
+      attribute.lang("en"),
     ],
     [
       html.div([attribute.class("space-y-1 max-w-md")], [
