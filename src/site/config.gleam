@@ -270,7 +270,7 @@ fn article_page(post: Post(Nil), all_posts: List(Post(Nil))) -> Element(Nil) {
                 attribute.href("/categories#" <> category_slug),
                 attribute.class("hover:text-ink hover:underline"),
               ],
-              [element.text(category)],
+              [element.text("#" <> category)],
             ),
           ],
         ),
@@ -298,7 +298,7 @@ fn categories_page(posts: List(Post(Nil))) -> Element(Nil) {
         list.filter(sorted_posts, fn(post) {
           site_post.post_category(post) == category
         })
-      two_column_section(category, post_list(matching_posts))
+      two_column_section("#" <> category, post_list(matching_posts))
     })
 
   document_shell(
@@ -400,6 +400,7 @@ pub fn not_found_page() -> Element(Nil) {
               attribute.class(
                 "text-sm md:text-base leading-relaxed text-ink-muted max-w-md",
               ),
+              attribute.lang("en"),
             ],
             [
               element.text(
@@ -540,7 +541,7 @@ fn article_year_section(year: String, posts: List(Post(Nil))) -> Element(Nil) {
                   "text-xs text-ink-muted hover:text-ink shrink-0",
                 ),
               ],
-              [element.text(category)],
+              [element.text("#" <> category)],
             ),
           ],
         )
