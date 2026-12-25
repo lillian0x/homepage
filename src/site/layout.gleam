@@ -350,8 +350,8 @@ fn footer() -> Element(Nil) {
         html.p([], [
           element.text("Code is licensed under "),
           external_link(
-            "https://opensource.org/licenses/MIT",
-            "MIT",
+            "https://github.com/lillian0x/isc-omurice-ware",
+            "ISC OMURICE-WARE",
             link_class,
           ),
           element.text(". Words and images are licensed under "),
